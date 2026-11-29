@@ -116,11 +116,7 @@ pub fn installed_permissions(scope: FlatpakScope, app_id: &str) -> io::Result<St
 
 /// Retrieve an application's metadata from a configured remote without installing it.
 /// The returned metadata is declarative input; callers must not treat it as trusted.
-pub fn remote_metadata(
-    scope: FlatpakScope,
-    remote: &str,
-    reference: &str,
-) -> io::Result<String> {
+pub fn remote_metadata(scope: FlatpakScope, remote: &str, reference: &str) -> io::Result<String> {
     validate_argument(remote, "remote name")?;
     validate_argument(reference, "Flatpak ref")?;
     let output = run_flatpak(
