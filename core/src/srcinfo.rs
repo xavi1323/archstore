@@ -286,10 +286,7 @@ pkgname = sample-docs
             ["glibc", "openssl"]
         );
         assert!(parsed.packages[1].values("depends").is_empty());
-        assert_eq!(
-            parsed.packages[1].values("license"),
-            ["MIT", "CC-BY-4.0"]
-        );
+        assert_eq!(parsed.packages[1].values("license"), ["MIT", "CC-BY-4.0"]);
     }
 
     #[test]
