@@ -163,7 +163,10 @@ pub fn launch(record: &AppImageRecord, arguments: &[String]) -> io::Result<Child
 /// before registering the application.
 pub fn register(record: &AppImageRecord, data_home: &Path) -> io::Result<PathBuf> {
     let current = inspect_file(&record.path)?.ok_or_else(|| {
-        io::Error::new(io::ErrorKind::InvalidInput, "path is not a recognized AppImage")
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "path is not a recognized AppImage",
+        )
     })?;
 
     if !current.executable {
@@ -235,7 +238,10 @@ pub fn unregister(record: &AppImageRecord, data_home: &Path) -> io::Result<()> {
             "AppImage path is not valid UTF-8",
         )
     })?;
-    let file_name = format!("archstore-appimage-{:016x}.desktop", stable_hash(path_text.as_bytes()));
+    let file_name = format!(
+        "archstore-appimage-{:016x}.desktop",
+        stable_hash(path_text.as_bytes())
+    );
     let desktop_path = data_home.join("applications").join(file_name);
     let contents = fs::read_to_string(&desktop_path)?;
     let marker = format!(
