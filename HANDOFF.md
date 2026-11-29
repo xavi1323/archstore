@@ -393,3 +393,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Reason:** Begin the native Qt/QML frontend after the metadata backend milestone. The app crate is intentionally standalone so default core CI does not require Qt/Kirigami system packages.
 - **Limitations:** Search only updates a status message. It does not call the package adapters, perform transactions, or refresh metadata. The Qt app has not yet been built or run on a real Arch/KDE host.
 - **Verification:** GitHub accepted the sequential file commits. Read-back and the latest core CI are pending. Do not claim the Qt app builds until it is built on a Qt/Kirigami host.
+
+
+### 2026-11-29 — Apply rustfmt corrections to AppStream catalog loader
+
+- **Changed:** Applied the exact formatting changes reported by GitHub Actions in `core/src/metadata.rs`.
+- **Reason:** CI run `46238124620` stopped at `cargo fmt --check`; Clippy and tests were skipped. This commit only applies the reported formatting corrections.
+- **Verification:** The formatting correction is committed. A new CI run is required before claiming compilation, lint, or test success.
