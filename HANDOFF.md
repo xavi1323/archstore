@@ -62,7 +62,7 @@ The working estimate is 12 major milestones. These are planning milestones, not 
 - [x] 2. Unified software catalog — source-aware merge and deduplication primitive implemented; UI integration remains.
 [~] 3. AUR integration — read-only search and package-info lookup implemented; PKGBUILD review and unprivileged build preparation remain.
 - [~] 4. Flatpak integration — read-only remotes, installed refs, and scoped search are implemented; permission review, UI, real-installation validation, and all mutation workflows remain.
-- [ ] 5. AppImage integration — discover, register, launch, and remove AppImages.
+- [~] 5. AppImage integration — signature-based discovery, explicit launch, reversible user-level desktop registration/unregistration, and guarded file removal implemented; embedded AppStream extraction and path monitoring remain.
 - [ ] 6. Metadata and screenshots — descriptions, icons, screenshots, categories, and source details.
 - [ ] 7. Qt 6 / Kirigami interface — implement the native KDE application.
 - [ ] 8. Installation and removal — safe previews, confirmations, and transaction execution.
@@ -215,3 +215,12 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Details:** Recorded that GitHub Actions run `46231937226` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace` for commit `0b61885ca500ffbe67c354b9827cfab1b53431fe`. The run included the Flatpak discovery adapter and read-only permission metadata methods. All changed source and documentation files were fetched back from `main`.
 - **Reason:** Replace pending verification notes with the actual CI and read-back results.
 - **Verification:** CI run `46231937226` passed all three Rust checks; 30 unit tests passed. GitHub read-back returned the expected files and blob SHAs. No live Flatpak installation was available for integration testing.
+
+
+### 2026-11-29 — Implement initial AppImage integration (milestone 5)
+- **Changed:** Added `core/src/appimage.rs`; exported `appimage` from `core/src/lib.rs`; updated `docs/ROADMAP.md`, `docs/RESEARCH.md`, and `docs/SECURITY.md`.
+- **Details:** Added bounded local discovery (maximum depth 4 and 10,000 regular files), signature-based Type 1/Type 2 identification without executing candidates, executable-bit reporting, explicit direct launch without a shell or privilege elevation, user-level desktop launcher registration/unregistration under a caller-supplied XDG data home, and guarded AppImage file deletion. Registration is reversible and does not move the binary or write system-wide desktop files. Added unit tests for signatures, invalid files, nested discovery, registration/unregistration, deletion guard, and desktop Exec escaping.
+- **Research:** Used Firecrawl to read the AppImage format specification, official running/desktop integration docs, and the FreeDesktop Desktop Entry Exec rules. Type 2 requires the `AI\\x02` signature at byte offset 8; Type 1 should contain `AI\\x01`. The AppImage docs describe `--appimage-mount` and `--appimage-extract` as runtime options, so ArchStore does not invoke them to inspect files.
+- **Reason:** Begin milestone 5 with local file discovery and explicitly controlled desktop integration while avoiding execution of untrusted files during inspection.
+- **Limitations:** Discovery currently recognizes only files with the ELF plus known AppImage magic signature; older/nonconforming Type 1 images may be missed. AppStream/icon extraction is deferred until a non-executing method is validated. No publisher verification is performed. File path changes are not monitored. No real desktop environment or AppImage sample was available for integration testing.
+- **Verification:** GitHub accepted the sequential source and documentation commits. Final read-back and CI for the new adapter are pending. Do not claim formatting, compilation, Clippy, or tests pass until the new GitHub Actions run completes.
