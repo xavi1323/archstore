@@ -46,11 +46,14 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 
 ## Phase 4 — AppImage support
 
-- [ ] Add configurable local discovery.
-- [ ] Parse available AppStream metadata without executing files.
-- [ ] Add explicit desktop integration and removal.
+**Current status:** Initial local discovery, user-level desktop registration/unregistration, explicit launch, and file removal APIs are implemented. Discovery reads only the ELF/AppImage signature; it does not execute, mount, or extract the file. Embedded AppStream metadata, path-change monitoring, and real desktop integration testing remain.
+
+- [x] Add configurable local discovery using bounded directory traversal and AppImage format signatures.
+- [ ] Parse available AppStream metadata without executing files (requires a safe non-executing image inspection path).
+- [x] Add explicit, reversible user-level desktop registration and unregistration.
+- [x] Add explicit launch and file-removal operations (caller confirmation required).
 - [ ] Track file paths and detect moved or deleted files.
-- [ ] Document integrity and publisher-verification limitations.
+- [x] Document integrity and publisher-verification limitations.
 
 ## Phase 5 — Unified experience
 
