@@ -225,4 +225,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Research:** Used Firecrawl to read the AppImage format specification, official running/desktop integration docs, and the FreeDesktop Desktop Entry Exec rules. Type 2 requires the `AI\\x02` signature at byte offset 8; Type 1 should contain `AI\\x01`. The AppImage docs describe `--appimage-mount` and `--appimage-extract` as runtime options, so ArchStore does not invoke them to inspect files.
 - **Reason:** Begin milestone 5 with local file discovery and explicitly controlled desktop integration while avoiding execution of untrusted files during inspection.
 - **Limitations:** Discovery currently recognizes only files with the ELF plus known AppImage magic signature; older/nonconforming Type 1 images may be missed. AppStream/icon extraction is deferred until a non-executing method is validated. No publisher verification is performed. File path changes are not monitored. No real desktop environment or AppImage sample was available for integration testing.
-- **Verification:** GitHub accepted the sequential source and documentation commits. Final read-back and CI for the new adapter are pending. Do not claim formatting, compilation, Clippy, or tests pass until the new GitHub Actions run completes.
+- **Verification:** GitHub accepted the sequential source and documentation commits. The first CI run (`46232780469`) stopped at parsing the test string for a backtick in `core/src/appimage.rs`; formatting, Clippy, and tests were skipped. The test input has been changed to a Rust raw string. A replacement CI run is pending; no validation pass is claimed yet.
+
+
+### 2026-11-29 — Fix AppImage test-string parsing reported by CI
+- **Changed:** Corrected the Exec-escaping test input in `core/src/appimage.rs` to use a Rust raw string literal.
+- **Reason:** GitHub Actions run `46232780469` stopped before formatting because the test string used an invalid Rust escape for a backtick. No Clippy or tests ran.
+- **Verification:** The corrected source file was committed. A replacement CI run is pending; no formatting, compilation, Clippy, or unit-test pass is claimed.
