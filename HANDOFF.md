@@ -131,3 +131,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Corrected literal escaped newline sequences in `docs/RESEARCH.md` and `docs/ROADMAP.md`; added the AUR cgit plain-file reference and current adapter implementation notes to research.
 - **Reason:** Make the research and roadmap readable Markdown and ensure the PKGBUILD retrieval endpoint and constraints are documented accurately.
 - **Verification:** GitHub accepted the sequential documentation commits. Final read-back and the CI run for the newest commits remain pending.
+
+
+### 2026-11-29 — Generalize safe AUR build-file retrieval
+- **Changed:** Extended `core/src/aur.rs` with `AurClient::fetch_build_file(package_base, file_path)`; kept `fetch_pkgbuild` as a convenience wrapper. Updated `docs/RESEARCH.md` to cover retrieval of related AUR build files.
+- **Details:** Supports safe relative paths such as `PKGBUILD`, `.SRCINFO`, and nested files. Rejects absolute paths, empty/dot/dot-dot segments, query injection, whitespace, and overlong paths. Keeps the fixed official cgit host and 1 MiB response cap.
+- **Reason:** Allow future review UI to inspect package build metadata and companion files without cloning repositories or executing untrusted content.
+- **Verification:** GitHub accepted the source and documentation commits. Formatting, Clippy, tests, and final read-back for this addition are pending CI.
