@@ -40,7 +40,7 @@ pub struct SoftwareMetadata {
 }
 
 impl SoftwareMetadata {
-    /// Attach verified-by-caller metadata to an existing source-specific item.
+    /// Attach metadata after the caller matches its component ID to a source item.
     /// The caller is responsible for matching the AppStream component ID to
     /// the correct package identity; names alone must not be used for matching.
     pub fn attach_to(self, item: &mut SoftwareItem) {
@@ -78,6 +78,7 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
     let mut active_screenshot: Option<usize> = None;
     let mut icon_type: Option<String> = None;
     let mut url_type: Option<String> = None;
+    let mut image_type: Option<String> = None;
 
     loop {
         match reader.read_event() {
@@ -85,6 +86,7 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                 let tag = String::from_utf8_lossy(event.local_name().as_ref()).into_owned();
                 let parent = stack.last().map(String::as_str).unwrap_or("");
                 if tag == "screenshot" && parent == "screenshots" {
+                    active_screenshot = None;
                     if screenshots.len() < MAX_SCREENSHOTS {
                         let is_default = event.attributes().filter_map(Result::ok).any(|attribute| {
                             attribute.key.local_name().as_ref() == b"type"
@@ -102,6 +104,14 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                 }
                 if tag == "icon" && parent == "icons" {
                     icon_type = event.attributes().filter_map(Result::ok).find_map(|attribute| {
+                        (attribute.key.local_name().as_ref() == b"type")
+                            .then(|| attribute.decode_and_unescape_value(reader.decoder()).ok())
+                            .flatten()
+                            .map(|value| value.into_owned())
+                    });
+                }
+                if tag == "image" && parent == "screenshot" {
+                    image_type = event.attributes().filter_map(Result::ok).find_map(|attribute| {
                         (attribute.key.local_name().as_ref() == b"type")
                             .then(|| attribute.decode_and_unescape_value(reader.decoder()).ok())
                             .flatten()
@@ -160,9 +170,11 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                         _ => {}
                     },
                     "component/screenshots/screenshot/image" => {
-                        if let Some(index) = active_screenshot {
-                            if screenshots[index].url.is_empty() && is_safe_https_url(value) {
-                                screenshots[index].url = value.to_owned();
+                        if image_type.as_deref().is_none_or(|kind| kind == "source") {
+                            if let Some(index) = active_screenshot {
+                                if screenshots[index].url.is_empty() && is_safe_https_url(value) {
+                                    screenshots[index].url = value.to_owned();
+                                }
                             }
                         }
                     }
@@ -193,6 +205,9 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                 }
                 if tag == "url" {
                     url_type = None;
+                }
+                if tag == "image" {
+                    image_type = None;
                 }
                 stack.pop();
             }
@@ -259,6 +274,21 @@ mod tests {
         assert_eq!(parsed.screenshots.len(), 1);
         assert!(parsed.screenshots[0].is_default);
         assert_eq!(parsed.screenshots[0].caption.as_deref(), Some("Main view"));
+    }
+
+    #[test]
+    fn metadata_attaches_without_overwriting_existing_summary() {
+        let mut item = SoftwareItem::new(
+            crate::SoftwareId::new(crate::SoftwareSource::Arch, "editor"),
+            "Editor package",
+        );
+        item.summary = Some("Package summary".into());
+        let metadata = parse_appstream_component(
+            "<component><id>org.example.Editor</id><name>Editor</name><summary>App summary</summary></component>",
+        ).unwrap();
+        metadata.attach_to(&mut item);
+        assert_eq!(item.summary.as_deref(), Some("Package summary"));
+        assert_eq!(item.metadata.unwrap().component_id, "org.example.Editor");
     }
 
     #[test]
