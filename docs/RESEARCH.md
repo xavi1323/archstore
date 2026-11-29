@@ -6,13 +6,19 @@ This document records primary references that inform the proposed design. It is 
 
 - [pacman(8)](https://man.archlinux.org/man/pacman.8.en) — command behavior, sync operations, upgrades, and package transactions.
 - [libalpm(3)](https://man.archlinux.org/man/libalpm.3.en) — the library underlying pacman.
-- [alpm Rust crate documentation](https://docs.rs/alpm/latest/alpm/) — current docs expose the `Alpm`, `Db`, and `Package` APIs; docs.rs reported alpm 5.0.2 (published 2026-11-04) and the upstream README says the bindings target libalpm 15.x. Compatibility with the target distro's installed libalpm must be verified before enabling a direct binding.\n- [alpm.rs upstream repository](https://github.com/archlinux/alpm.rs) — binding source and compatibility notes.\n- [pacmanconf crate](https://docs.rs/pacmanconf/latest/pacmanconf/) — Rust parser for pacman.conf; investigate alongside libalpm for repository configuration loading.
+- [alpm Rust crate documentation](https://docs.rs/alpm/latest/alpm/) — current docs expose the `Alpm`, `Db`, and `Package` APIs; docs.rs reported alpm 5.0.2 (published 2026-11-04) and the upstream README says the bindings target libalpm 15.x. Compatibility with the target distro's installed libalpm must be verified before enabling a direct binding.
+- [alpm.rs upstream repository](https://github.com/archlinux/alpm.rs) — binding source and compatibility notes.
+- [pacmanconf crate](https://docs.rs/pacmanconf/latest/pacmanconf/) — Rust parser for pacman.conf; investigate alongside libalpm for repository configuration loading.
 - [Arch Wiki: AUR helpers](https://wiki.archlinux.org/title/AUR_helpers) — expectations and cautions around helper behavior.
 - [Arch Wiki: System maintenance](https://wiki.archlinux.org/title/System_maintenance) — maintenance practices and partial-upgrade warnings.
 
 ## AUR
 
-- [AUR RPC interface](https://wiki.archlinux.org/title/Aurweb_RPC_interface) — RPC v5 search and info endpoints.\n- [AUR web interface](https://aur.archlinux.org/) — package discovery and package build-file source.\n- [Arch Wiki: Arch User Repository](https://wiki.archlinux.org/title/Arch_User_Repository) — package acquisition, PKGBUILD review, and build workflow.\n- [Arch Wiki: makepkg](https://wiki.archlinux.org/title/Makepkg) — makepkg usage; running makepkg as root is disallowed.
+- [AUR RPC interface](https://wiki.archlinux.org/title/Aurweb_RPC_interface) — RPC v5 search and info endpoints.
+- [AUR web interface](https://aur.archlinux.org/) — package discovery and package build-file source.
+- [AUR cgit plain-file endpoint](https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=paru-bin) — example of retrieving a PKGBUILD as plain text for inspection.
+- [Arch Wiki: Arch User Repository](https://wiki.archlinux.org/title/Arch_User_Repository) — package acquisition, PKGBUILD review, and build workflow.
+- [Arch Wiki: makepkg](https://wiki.archlinux.org/title/Makepkg) — makepkg usage; running makepkg as root is disallowed.
 - AUR packages are build recipes, not official binary repository packages. Their build scripts and sources require review.
 
 ## Flatpak
@@ -41,6 +47,13 @@ This document records primary references that inform the proposed design. It is 
 5. AppStream metadata improves discovery but does not authenticate an AppImage publisher.
 6. Discover is a useful design reference, but ArchStore should not assume PackageKit is the authority for Arch system transactions.
 
-## Implementation notes (2026-11-29)\n\n- Initial official-repository search currently invokes `pacman -Ss --color never` without shell interpolation. This is read-only and uses the host's configured repositories, but it is a deliberate CLI bridge, not the planned direct libalpm adapter. It does not synchronize databases.\n- AUR search and exact-name package info use the official RPC v5 endpoints with a bounded HTTP timeout. Info batches are capped at 200 package names.\n- AUR PKGBUILD retrieval uses the fixed official cgit plain-file endpoint, validates package-base names, and caps the response at 1 MiB. The result is returned as text only; ArchStore does not parse it as commands or execute it.\n- The shared catalog deduplicates only identical `(source, native_id)` identities, preserving same-named packages from separate sources.\n\n## Revalidation
+## Implementation notes (2026-11-29)
+
+- Initial official-repository search currently invokes `pacman -Ss --color never` without shell interpolation. This is read-only and uses the host's configured repositories, but it is a deliberate CLI bridge, not the planned direct libalpm adapter. It does not synchronize databases.
+- AUR search and exact-name package info use the official RPC v5 endpoints with a bounded HTTP timeout. Info batches are capped at 200 package names.
+- AUR PKGBUILD retrieval uses the fixed official cgit plain-file endpoint, validates package-base names, and caps the response at 1 MiB. The result is returned as text only; ArchStore does not parse it as commands or execute it.
+- The shared catalog deduplicates only identical `(source, native_id)` identities, preserving same-named packages from separate sources.
+
+## Revalidation
 
 Before implementing an adapter, verify the current upstream API, supported output formats, compatibility, and licensing. Record any deviations from these references in the relevant design document.
