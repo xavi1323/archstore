@@ -41,7 +41,10 @@ pub struct SoftwareId {
 impl SoftwareId {
     #[must_use]
     pub fn new(source: SoftwareSource, native_id: impl Into<String>) -> Self {
-        Self { source, native_id: native_id.into() }
+        Self {
+            source,
+            native_id: native_id.into(),
+        }
     }
 }
 
@@ -118,7 +121,12 @@ pub struct TransactionPlan {
 impl TransactionPlan {
     #[must_use]
     pub fn new(source: SoftwareSource, scope: InstallScope) -> Self {
-        Self { source, scope, changes: Vec::new(), warnings: Vec::new() }
+        Self {
+            source,
+            scope,
+            changes: Vec::new(),
+            warnings: Vec::new(),
+        }
     }
 
     #[must_use]
