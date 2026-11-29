@@ -238,3 +238,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Reformatted the recursive scan call, launch/register error constructors, desktop filename and marker formatting, file-write chain, display-name expression, and signature assertions in `core/src/appimage.rs`.
 - **Reason:** GitHub Actions run `46232840049` reached the formatting check and reported these rustfmt-only differences. Clippy and tests were skipped.
 - **Verification:** The exact formatting changes were committed. A fresh CI run is pending; no formatting, compilation, Clippy, or test pass is claimed yet.
+
+
+### 2026-11-29 — Complete remaining AppImage rustfmt corrections
+- **Changed:** Reformatted the second AppImage validation error constructor and desktop filename expression in `core/src/appimage.rs`.
+- **Reason:** The next CI run (`46232875974`) passed Rust parsing but still found two rustfmt differences in the registration and unregistration paths. Clippy and tests were skipped.
+- **Verification:** Both remaining changes were committed. Another CI run is pending; no validation pass is claimed.
