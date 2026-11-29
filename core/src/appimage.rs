@@ -53,8 +53,14 @@ pub struct AppImageFileIdentity {
 pub enum AppImageChange {
     Added(AppImageRecord),
     Removed(AppImageRecord),
-    Moved { previous: AppImageRecord, current: AppImageRecord },
-    Modified { previous: AppImageRecord, current: AppImageRecord },
+    Moved {
+        previous: AppImageRecord,
+        current: AppImageRecord,
+    },
+    Modified {
+        previous: AppImageRecord,
+        current: AppImageRecord,
+    },
     Unchanged(AppImageRecord),
 }
 
