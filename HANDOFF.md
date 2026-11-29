@@ -326,3 +326,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Added a regression test in `core/src/metadata.rs` proving large unrelated formatting whitespace does not exhaust the bounded metadata text buffer before component identity is read.
 - **Reason:** Lock in the field-path filtering added to the AppStream parser.
 - **Verification:** Test committed; CI for the latest source and handoff commits is pending.
+
+
+### 2026-11-29 — Fix AppStream whitespace test formatting
+- **Changed:** Collapsed the long test fixture construction in `core/src/metadata.rs` to the exact rustfmt output.
+- **Reason:** CI run `46234775575` found one formatting-only difference; Clippy and tests were skipped for that run.
+- **Verification:** Formatting correction committed. A new CI run is pending.
