@@ -311,6 +311,8 @@ fn is_text_path(path: &str) -> bool {
     matches!(
         path,
         "component/id"
+            | "component/pkgname"
+            | "component/bundles/bundle"
             | "component/name"
             | "component/summary"
             | "component/developer_name"
