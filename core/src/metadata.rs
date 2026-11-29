@@ -184,12 +184,21 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                         }
                     }
                     _ if path.starts_with("component/description/") => {
-                        if description.len() < MAX_TEXT_BYTES {
-                            if !description.is_empty() {
+                        let separator = usize::from(!description.is_empty());
+                        let remaining = MAX_TEXT_BYTES.saturating_sub(description.len() + separator);
+                        if remaining > 0 {
+                            if separator == 1 {
                                 description.push(' ');
                             }
-                            description.push_str(value);
-                            description.truncate(MAX_TEXT_BYTES);
+                            let mut end = 0;
+                            for (index, character) in value.char_indices() {
+                                let next = index + character.len_utf8();
+                                if next > remaining {
+                                    break;
+                                }
+                                end = next;
+                            }
+                            description.push_str(&value[..end]);
                         }
                     }
                     _ => {}
@@ -295,6 +304,16 @@ mod tests {
     fn rejects_missing_identity_and_dtds() {
         assert!(parse_appstream_component("<component><name>Only name</name></component>").is_err());
         assert!(parse_appstream_component("<!DOCTYPE component [<!ENTITY x 'bad'>]><component><id>x</id><name>&x;</name></component>").is_err());
+    }
+
+    #[test]
+    fn description_limit_does_not_split_utf8_characters() {
+        let text = "é".repeat(20_000);
+        let xml = format!(
+            "<component><id>x</id><name>X</name><description><p>{text}</p></description></component>"
+        );
+        let parsed = parse_appstream_component(&xml).unwrap();
+        assert!(parsed.description.unwrap().len() <= MAX_TEXT_BYTES);
     }
 
     #[test]
