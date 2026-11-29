@@ -7,6 +7,11 @@
 use std::io;
 use std::process::Command;
 
+use crate::{
+    metadata::MetadataCatalog, InstallScope, InstalledState, SoftwareId, SoftwareItem,
+    SoftwareSource,
+};
+
 /// Flatpak installation selected for a read-only query.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FlatpakScope {
@@ -84,6 +89,33 @@ pub fn installed_refs(scope: FlatpakScope) -> io::Result<Vec<FlatpakRef>> {
         ],
     )?;
     parse_installed_refs(&output, scope)
+}
+
+/// Return installed Flatpak applications as unified software items, enriched only
+/// when a local AppStream catalog declares the exact complete Flatpak ref.
+pub fn installed_items_with_metadata(
+    scope: FlatpakScope,
+    catalog: &MetadataCatalog,
+) -> io::Result<Vec<SoftwareItem>> {
+    installed_refs(scope)?
+        .into_iter()
+        .filter(|reference| reference.kind == FlatpakRefKind::App)
+        .map(|reference| {
+            let mut item = SoftwareItem::new(
+                SoftwareId::new(SoftwareSource::Flatpak, reference.ref_id.clone()),
+                reference.name.clone().unwrap_or_else(|| reference.app_id.clone()),
+            );
+            item.summary = reference.description;
+            item.version = reference.version;
+            item.installed_state = InstalledState::Installed;
+            item.install_scope = match scope {
+                FlatpakScope::User => InstallScope::User,
+                FlatpakScope::System => InstallScope::System,
+            };
+            catalog.enrich_flatpak_item(&mut item);
+            Ok(item)
+        })
+        .collect()
 }
 
 /// Search one installation's configured remotes without refreshing metadata.
