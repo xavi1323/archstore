@@ -48,7 +48,7 @@ The following foundation was previously committed to `main` and verified by fetc
 - `core/src/lib.rs` — shared domain types and public source adapter modules.
 - `core/src/arch.rs` — read-only official repository search via `pacman -Ss --color never`; parser tests included. This is a safe CLI bridge, not direct libalpm yet.
 - `core/src/aur.rs` — timeout-bounded AUR RPC v5 search client and normalized AUR records; no PKGBUILD download or execution.
-- `core/src/catalog.rs` — deterministic unified catalog merge with source-aware deduplication; tests preserve same-named items from different sources.
+- `core/src/catalog.rs` — deterministic unified catalog merge with source-aware deduplication; tests preserve same-named items from different sources.\n- `core/src/srcinfo.rs` — defensive, read-only `.SRCINFO` parser with required-section validation, split-package metadata merging, multi-value extension/unset behavior, and unknown-key retention; no PKGBUILD execution.
 - `core/Cargo.toml` — added `reqwest` (blocking + rustls + JSON) and `serde` dependencies.
 - `.github/workflows/ci.yml` — CI configuration for formatting, Clippy, and workspace tests.
 
@@ -73,7 +73,7 @@ The working estimate is 12 major milestones. These are planning milestones, not 
 
 ## Immediate next task
 
-Run and verify the Rust CI checks (`cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace`) after the AUR info lookup change. Fix any failures and update this handoff. Then continue researching direct libalpm integration and installed-package metadata. Keep all source discovery read-only; do not implement privileged install/remove operations yet.
+Run and verify Rust CI after the new `.SRCINFO` parser. Next, add an explicit AUR review model that combines RPC metadata, `.SRCINFO`, and retrieved PKGBUILD text while clearly labeling all AUR content untrusted. Continue keeping source discovery read-only; do not implement privileged install/remove operations yet.
 
 Useful references already collected in `docs/RESEARCH.md` include:
 - https://man.archlinux.org/man/pacman.8.en
@@ -149,3 +149,11 @@ Useful references already collected in `docs/RESEARCH.md` include:
 ### 2026-11-29 — Verify AUR discovery and build-file adapters
 - **Changed:** Updated this handoff's verification record only.
 - **Verification:** GitHub Actions run `46230589027` completed successfully for the current AUR info, URI-size guard, and generic build-file retrieval implementation. Formatting, Clippy, and all workspace tests passed. The run also checked the documentation changes in that commit. This does not verify live AUR network requests or any PKGBUILD's safety.
+
+
+### 2026-11-29 — Add defensive AUR SRCINFO parsing
+- **Changed:** Added `core/src/srcinfo.rs`, exported it from `core/src/lib.rs`, and updated `docs/ROADMAP.md` and `docs/RESEARCH.md`.
+- **Details:** Added a bounded, non-executing parser for `.SRCINFO` with one required `pkgbase`, one or more `pkgname` sections, required `pkgver`/`pkgrel`, split-package metadata merging, multi-value extension and empty-value clearing, architecture-specific key retention, and rejection of forbidden package-section build/source fields. Unknown metadata keys are retained for forward compatibility.
+- **Research:** Firecrawl retrieved the current Arch `SRCINFO(5)` specification and ArchWiki guidance. The format exists specifically to expose package metadata without parsing PKGBUILD shell code.
+- **Reason:** Enable meaningful AUR package review metadata without evaluating untrusted PKGBUILD files or introducing a build/privilege path.
+- **Verification:** GitHub accepted the sequential source and documentation commits. Files are being fetched back for persistence verification. CI has not yet been run for this parser; do not claim compilation or tests pass.
