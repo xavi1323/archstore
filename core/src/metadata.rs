@@ -367,9 +367,7 @@ fn apply_text_value(
     match path {
         "component/id" => set_first(component_id, value),
         "component/pkgname" => {
-            if package_names.len() < 64 && valid_package_name(value)
-                && !package_names.iter().any(|item| item == value)
-            {
+            if package_names.is_empty() && valid_package_name(value) {
                 package_names.push(value.to_owned());
             }
         }
@@ -451,10 +449,17 @@ fn valid_flatpak_ref(value: &str) -> bool {
         && parts[0] == "app"
         && parts[1].contains('.')
         && parts[1].bytes().all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
-        && !parts[2].is_empty()
-        && !parts[3].is_empty()
+        && valid_ref_segment(parts[2])
+        && valid_ref_segment(parts[3])
         && value.len() <= 512
         && !value.chars().any(char::is_whitespace)
+}
+
+fn valid_ref_segment(value: &str) -> bool {
+    !value.is_empty()
+        && value != "."
+        && value != ".."
+        && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"._+-".contains(&byte))
 }
 
 fn set_first(target: &mut Option<String>, value: &str) {
@@ -505,7 +510,9 @@ mod tests {
           <bundles><bundle type="flatpak">app/org.example.Editor/x86_64/stable</bundle></bundles>
         </component>"#;
         let metadata = parse_appstream_component(xml).unwrap();
+        assert_eq!(metadata.package_names, ["editor"]);
         assert!(metadata.matches_arch_package("editor"));
+        assert!(!metadata.matches_arch_package("editor-extra"));
         assert!(!metadata.matches_arch_package("Editor"));
         assert!(metadata.matches_flatpak_ref("app/org.example.Editor/x86_64/stable"));
         assert!(!metadata.matches_flatpak_ref("app/org.example.Editor/aarch64/stable"));
