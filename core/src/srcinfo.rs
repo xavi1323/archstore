@@ -298,7 +298,14 @@ pkgname = sample-docs
         let input =
             "pkgbase = sample\npkgver = 1\npkgrel = 1\ndepends_x86_64 = zlib\npkgname = sample";
         let parsed = parse_srcinfo(input).unwrap();
-        assert_eq!(parsed.packages[0].values("depends_x86_64"), ["zlib"]);
+        assert_eq!(
+            parsed.packages[0]
+                .values("depends_x86_64")
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            ["zlib"]
+        );
     }
 
     #[test]
