@@ -450,3 +450,11 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Details:** GitHub Actions run `46238569823` passed root workspace formatting, standalone app Rust formatting, standalone app Cargo manifest validation, Clippy with warnings denied, and `cargo test --workspace`; 50 tests passed, 0 failed. The run used source commit `bb449e6b96d8c5ca14de028b20566ac845a99933`.
 - **Reason:** Confirm that the completed Step 6 backend and the Step 7 starter files pass all checks that can run without Qt/Kirigami system libraries.
 - **Verification limits:** The app manifest and Rust formatting passed, but the Qt application itself was not compiled or launched. Real Arch AppStream cache discovery, Flatpak system integration, QML runtime imports, and GUI behavior still require an Arch/KDE host.
+
+
+### 2026-11-29 — Start Step 8 transaction-preview groundwork
+- **Changed:** Added `core/src/transaction.rs`; exported `transaction` from `core/src/lib.rs`; updated `docs/ROADMAP.md`.
+- **Details:** Added bounded validation for data-only transaction previews (non-empty and capped change list, consistent source, duplicate identity rejection, bounded text, and source/scope checks) plus a provisional single-item preview builder with explicit warnings.
+- **Reason:** Begin transaction planning without exposing unsafe package-manager execution or implying dependencies/conflicts have been resolved.
+- **Limitations:** This is a preview data scaffold, not an executable transaction. Dependency resolution, full-upgrade semantics for official Arch operations, package-manager lock handling, privilege boundaries, conflict/signature/disk-space checks, confirmation UI, recovery, and execution remain unimplemented. The Qt UI's live adapter search/detail wiring in Step 7 also remains incomplete.
+- **Verification:** GitHub writes accepted. Read-back and CI verification pending; no build/test pass is claimed for this addition.
