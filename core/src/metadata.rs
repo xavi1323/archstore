@@ -161,7 +161,9 @@ impl MetadataCatalog {
                         .map_err(|error| format!("invalid AppStream component: {error}"))?;
                 }
                 Event::End(_) if writer.is_some() => {
-                    writer.as_mut().expect("active component writer")
+                    writer
+                        .as_mut()
+                        .expect("active component writer")
                         .write_event(event.into_owned())
                         .map_err(|error| format!("invalid AppStream component: {error}"))?;
                     component_depth = component_depth.saturating_sub(1);
@@ -174,14 +176,16 @@ impl MetadataCatalog {
                         catalog.push(metadata);
                         if catalog.components.len() > MAX_CATALOG_COMPONENTS {
                             return Err(
-                                "AppStream catalog exceeds the 20,000 component limit".into(),
+                                "AppStream catalog exceeds the 20,000 component limit".into()
                             );
                         }
                     }
                 }
                 Event::Eof => break,
                 _ if writer.is_some() => {
-                    writer.as_mut().expect("active component writer")
+                    writer
+                        .as_mut()
+                        .expect("active component writer")
                         .write_event(event.into_owned())
                         .map_err(|error| format!("invalid AppStream component: {error}"))?;
                 }
