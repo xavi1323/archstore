@@ -27,6 +27,10 @@ pub struct MetadataScreenshot {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SoftwareMetadata {
     pub component_id: String,
+    /// Exact distro package names from AppStream catalog `<pkgname>` entries.
+    pub package_names: Vec<String>,
+    /// Exact Flatpak refs from catalog `<bundle type="flatpak">` entries.
+    pub flatpak_refs: Vec<String>,
     pub name: String,
     pub summary: Option<String>,
     pub description: Option<String>,
@@ -40,6 +44,42 @@ pub struct SoftwareMetadata {
 }
 
 impl SoftwareMetadata {
+    /// Whether a catalog record explicitly names this Arch package.
+    #[must_use]
+    pub fn matches_arch_package(&self, package_name: &str) -> bool {
+        self.package_names.iter().any(|candidate| candidate == package_name)
+    }
+
+    /// Whether a catalog record explicitly declares this complete Flatpak ref.
+    #[must_use]
+    pub fn matches_flatpak_ref(&self, reference: &str) -> bool {
+        self.flatpak_refs.iter().any(|candidate| candidate == reference)
+    }
+
+    /// Attach only when the distro catalog explicitly maps this exact package name.
+    pub fn attach_to_arch_package(self, item: &mut SoftwareItem, package_name: &str) -> bool {
+        if item.id.source != crate::SoftwareSource::Arch
+            || item.id.native_id != package_name
+            || !self.matches_arch_package(package_name)
+        {
+            return false;
+        }
+        self.attach_to(item);
+        true
+    }
+
+    /// Attach only when the catalog declares this exact Flatpak ref and source identity.
+    pub fn attach_to_flatpak_ref(self, item: &mut SoftwareItem, reference: &str) -> bool {
+        if item.id.source != crate::SoftwareSource::Flatpak
+            || item.id.native_id != reference
+            || !self.matches_flatpak_ref(reference)
+        {
+            return false;
+        }
+        self.attach_to(item);
+        true
+    }
+
     /// Attach metadata after the caller matches its component ID to a source item.
     /// The caller is responsible for matching the AppStream component ID to
     /// the correct package identity; names alone must not be used for matching.
@@ -65,6 +105,9 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
     let mut stack: Vec<String> = Vec::new();
     let mut text_buffer = String::new();
     let mut component_id = None;
+    let mut package_names = Vec::new();
+    let mut flatpak_refs = Vec::new();
+    let mut bundle_type: Option<String> = None;
     let mut name = None;
     let mut summary = None;
     let mut description = String::new();
@@ -116,6 +159,17 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                 }
                 if tag == "image" && parent == "screenshot" {
                     image_type = event
+                        .attributes()
+                        .filter_map(Result::ok)
+                        .find_map(|attribute| {
+                            (attribute.key.local_name().as_ref() == b"type")
+                                .then(|| attribute.decode_and_unescape_value(reader.decoder()).ok())
+                                .flatten()
+                                .map(|value| value.into_owned())
+                        });
+                }
+                if tag == "bundle" && parent == "bundles" {
+                    bundle_type = event
                         .attributes()
                         .filter_map(Result::ok)
                         .find_map(|attribute| {
@@ -187,6 +241,9 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                     image_type.as_deref(),
                     active_screenshot,
                     &mut component_id,
+                    &mut package_names,
+                    &mut flatpak_refs,
+                    bundle_type.as_deref(),
                     &mut name,
                     &mut summary,
                     &mut description,
@@ -208,6 +265,9 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                 if tag == "url" {
                     url_type = None;
                 }
+                if tag == "bundle" {
+                    bundle_type = None;
+                }
                 if tag == "image" {
                     image_type = None;
                 }
@@ -228,6 +288,8 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
     screenshots.retain(|screenshot| !screenshot.url.is_empty());
     Ok(SoftwareMetadata {
         component_id,
+        package_names,
+        flatpak_refs,
         name,
         summary,
         description: (!description.trim().is_empty()).then(|| description.trim().to_owned()),
@@ -285,6 +347,9 @@ fn apply_text_value(
     image_type: Option<&str>,
     active_screenshot: Option<usize>,
     component_id: &mut Option<String>,
+    package_names: &mut Vec<String>,
+    flatpak_refs: &mut Vec<String>,
+    bundle_type: Option<&str>,
     name: &mut Option<String>,
     summary: &mut Option<String>,
     description: &mut String,
@@ -301,6 +366,20 @@ fn apply_text_value(
     }
     match path {
         "component/id" => set_first(component_id, value),
+        "component/pkgname" => {
+            if package_names.len() < 64 && valid_package_name(value)
+                && !package_names.iter().any(|item| item == value)
+            {
+                package_names.push(value.to_owned());
+            }
+        }
+        "component/bundles/bundle" => {
+            if bundle_type == Some("flatpak") && flatpak_refs.len() < 64
+                && valid_flatpak_ref(value) && !flatpak_refs.iter().any(|item| item == value)
+            {
+                flatpak_refs.push(value.to_owned());
+            }
+        }
         "component/name" => set_first(name, value),
         "component/summary" => set_first(summary, value),
         "component/developer_name" | "component/developer/name" => set_first(developer, value),
@@ -360,6 +439,24 @@ fn apply_text_value(
     }
 }
 
+fn valid_package_name(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 255
+        && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"@._+-".contains(&byte))
+}
+
+fn valid_flatpak_ref(value: &str) -> bool {
+    let parts: Vec<&str> = value.split('/').collect();
+    parts.len() == 4
+        && parts[0] == "app"
+        && parts[1].contains('.')
+        && parts[1].bytes().all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
+        && !parts[2].is_empty()
+        && !parts[3].is_empty()
+        && value.len() <= 512
+        && !value.chars().any(char::is_whitespace)
+}
+
 fn set_first(target: &mut Option<String>, value: &str) {
     if target.is_none() && value.len() <= MAX_TEXT_BYTES {
         *target = Some(value.to_owned());
@@ -399,6 +496,41 @@ mod tests {
         assert_eq!(parsed.screenshots.len(), 1);
         assert!(parsed.screenshots[0].is_default);
         assert_eq!(parsed.screenshots[0].caption.as_deref(), Some("Main view"));
+    }
+
+    #[test]
+    fn matches_arch_and_flatpak_only_by_explicit_catalog_identity() {
+        let xml = r#"<component><id>org.example.Editor</id><name>Editor</name>
+          <pkgname>editor</pkgname><pkgname>editor-extra</pkgname>
+          <bundles><bundle type="flatpak">app/org.example.Editor/x86_64/stable</bundle></bundles>
+        </component>"#;
+        let metadata = parse_appstream_component(xml).unwrap();
+        assert!(metadata.matches_arch_package("editor"));
+        assert!(!metadata.matches_arch_package("Editor"));
+        assert!(metadata.matches_flatpak_ref("app/org.example.Editor/x86_64/stable"));
+        assert!(!metadata.matches_flatpak_ref("app/org.example.Editor/aarch64/stable"));
+
+        let mut arch = SoftwareItem::new(
+            crate::SoftwareId::new(crate::SoftwareSource::Arch, "editor"), "editor");
+        assert!(metadata.clone().attach_to_arch_package(&mut arch, "editor"));
+        let mut aur = SoftwareItem::new(
+            crate::SoftwareId::new(crate::SoftwareSource::Aur, "editor"), "editor");
+        assert!(!metadata.clone().attach_to_arch_package(&mut aur, "editor"));
+        let mut flatpak = SoftwareItem::new(
+            crate::SoftwareId::new(crate::SoftwareSource::Flatpak, "app/org.example.Editor/x86_64/stable"), "Editor");
+        assert!(metadata.attach_to_flatpak_ref(&mut flatpak, "app/org.example.Editor/x86_64/stable"));
+    }
+
+    #[test]
+    fn ignores_invalid_catalog_package_and_bundle_identifiers() {
+        let xml = r#"<component><id>x</id><name>X</name>
+          <pkgname>../editor</pkgname><pkgname>valid-name</pkgname>
+          <bundles><bundle type="flatpak">app/../bad/x86_64/stable</bundle>
+          <bundle type="snap">app/org.example.Editor/x86_64/stable</bundle></bundles>
+        </component>"#;
+        let parsed = parse_appstream_component(xml).unwrap();
+        assert_eq!(parsed.package_names, ["valid-name"]);
+        assert!(parsed.flatpak_refs.is_empty());
     }
 
     #[test]
