@@ -48,7 +48,9 @@ The following foundation was previously committed to `main` and verified by fetc
 - `core/src/lib.rs` — shared domain types and public source adapter modules.
 - `core/src/arch.rs` — read-only official repository search via `pacman -Ss --color never`; parser tests included. This is a safe CLI bridge, not direct libalpm yet.
 - `core/src/aur.rs` — timeout-bounded AUR RPC v5 search client and normalized AUR records; no PKGBUILD download or execution.
-- `core/src/catalog.rs` — deterministic unified catalog merge with source-aware deduplication; tests preserve same-named items from different sources.\n- `core/src/srcinfo.rs` — defensive, read-only `.SRCINFO` parser with required-section validation, split-package metadata merging, multi-value extension/unset behavior, and unknown-key retention; no PKGBUILD execution.
+- `core/src/catalog.rs` — deterministic unified catalog merge with source-aware deduplication; tests preserve same-named items from different sources.
+- `core/src/srcinfo.rs` — defensive, read-only `.SRCINFO` parser with required-section validation, split-package metadata merging, multi-value extension/unset behavior, and unknown-key retention; no PKGBUILD execution.
+- `core/src/appimage.rs` — bounded signature-based local discovery, explicit launch, reversible user-level desktop registration/unregistration, and guarded file removal; unit tests included.
 - `core/Cargo.toml` — added `reqwest` (blocking + rustls + JSON) and `serde` dependencies.
 - `.github/workflows/ci.yml` — CI configuration for formatting, Clippy, and workspace tests.
 
@@ -60,7 +62,7 @@ The working estimate is 12 major milestones. These are planning milestones, not 
 
 - [~] 1. Official Arch repository integration — initial read-only search works through pacman CLI; direct libalpm and installed-package metadata remain.
 - [x] 2. Unified software catalog — source-aware merge and deduplication primitive implemented; UI integration remains.
-[~] 3. AUR integration — read-only search and package-info lookup implemented; PKGBUILD review and unprivileged build preparation remain.
+- [~] 3. AUR integration — read-only search and package-info lookup implemented; PKGBUILD review and unprivileged build preparation remain.
 - [~] 4. Flatpak integration — read-only remotes, installed refs, and scoped search are implemented; permission review, UI, real-installation validation, and all mutation workflows remain.
 - [~] 5. AppImage integration — signature-based discovery, explicit launch, reversible user-level desktop registration/unregistration, and guarded file removal implemented; embedded AppStream extraction and path monitoring remain.
 - [ ] 6. Metadata and screenshots — descriptions, icons, screenshots, categories, and source details.
@@ -73,7 +75,7 @@ The working estimate is 12 major milestones. These are planning milestones, not 
 
 ## Immediate next task
 
-Run and verify Rust CI after the new `.SRCINFO` parser. Next, add an explicit AUR review model that combines RPC metadata, `.SRCINFO`, and retrieved PKGBUILD text while clearly labeling all AUR content untrusted. Continue keeping source discovery read-only; do not implement privileged install/remove operations yet.
+Complete and validate milestone 5: run Rust CI for the AppImage adapter, then improve safe non-executing metadata inspection and test desktop integration on a real Arch/KDE environment. After that, begin milestone 6 (metadata and screenshots). Keep AppImage launch and deletion behind explicit user confirmation; do not add system-wide desktop integration or execute AppImages for metadata extraction.
 
 Useful references already collected in `docs/RESEARCH.md` include:
 - https://man.archlinux.org/man/pacman.8.en
