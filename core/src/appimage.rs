@@ -82,13 +82,7 @@ fn scan_directory(
         let path = entry.path();
 
         if file_type.is_dir() {
-            scan_directory(
-                &path,
-                depth + 1,
-                visited,
-                inspected_files,
-                records,
-            )?;
+            scan_directory(&path, depth + 1, visited, inspected_files, records)?;
         } else if file_type.is_file() {
             *inspected_files += 1;
             if *inspected_files > MAX_DISCOVERED_FILES {
@@ -146,7 +140,10 @@ pub fn inspect_file(path: &Path) -> io::Result<Option<AppImageRecord>> {
 /// launching executes the AppImage runtime and its bundled application code.
 pub fn launch(record: &AppImageRecord, arguments: &[String]) -> io::Result<Child> {
     let current = inspect_file(&record.path)?.ok_or_else(|| {
-        io::Error::new(io::ErrorKind::InvalidInput, "path is not a recognized AppImage")
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "path is not a recognized AppImage",
+        )
     })?;
 
     if current.path != record.path || !current.executable {
@@ -192,7 +189,10 @@ pub fn register(record: &AppImageRecord, data_home: &Path) -> io::Result<PathBuf
     let applications = data_home.join("applications");
     fs::create_dir_all(&applications)?;
 
-    let file_name = format!("archstore-appimage-{:016x}.desktop", stable_hash(path_text.as_bytes()));
+    let file_name = format!(
+        "archstore-appimage-{:016x}.desktop",
+        stable_hash(path_text.as_bytes())
+    );
     let desktop_path = applications.join(file_name);
     let contents = desktop_entry(&current, path_text);
 
@@ -202,7 +202,10 @@ pub fn register(record: &AppImageRecord, data_home: &Path) -> io::Result<PathBuf
         .open(&desktop_path)
     {
         Ok(mut file) => {
-            if let Err(error) = file.write_all(contents.as_bytes()).and_then(|()| file.sync_all()) {
+            if let Err(error) = file
+                .write_all(contents.as_bytes())
+                .and_then(|()| file.sync_all())
+            {
                 let _ = fs::remove_file(&desktop_path);
                 return Err(error);
             }
@@ -235,7 +238,10 @@ pub fn unregister(record: &AppImageRecord, data_home: &Path) -> io::Result<()> {
     let file_name = format!("archstore-appimage-{:016x}.desktop", stable_hash(path_text.as_bytes()));
     let desktop_path = data_home.join("applications").join(file_name);
     let contents = fs::read_to_string(&desktop_path)?;
-    let marker = format!("X-ArchStore-AppImage-Path-HEX={}\n", hex_encode(path_text.as_bytes()));
+    let marker = format!(
+        "X-ArchStore-AppImage-Path-HEX={}\n",
+        hex_encode(path_text.as_bytes())
+    );
 
     if !contents.lines().any(|line| line == marker.trim_end()) {
         return Err(io::Error::new(
@@ -260,12 +266,21 @@ pub fn remove_file(path: &Path) -> io::Result<()> {
 }
 
 fn display_name(path: &Path) -> String {
-    let file_name = path.file_name().and_then(|value| value.to_str()).unwrap_or("AppImage");
+    let file_name = path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .unwrap_or("AppImage");
     let name = file_name.strip_suffix(".AppImage").unwrap_or(file_name);
     let name = name.strip_suffix(".appimage").unwrap_or(name);
     let cleaned = name
         .chars()
-        .map(|character| if character.is_control() { ' ' } else { character })
+        .map(|character| {
+            if character.is_control() {
+                ' '
+            } else {
+                character
+            }
+        })
         .collect::<String>()
         .trim()
         .to_owned();
@@ -357,8 +372,14 @@ mod tests {
         write_appimage(&type1, AppImageFormat::Type1, true);
         write_appimage(&type2, AppImageFormat::Type2, true);
 
-        assert_eq!(inspect_file(&type1).unwrap().unwrap().format, AppImageFormat::Type1);
-        assert_eq!(inspect_file(&type2).unwrap().unwrap().format, AppImageFormat::Type2);
+        assert_eq!(
+            inspect_file(&type1).unwrap().unwrap().format,
+            AppImageFormat::Type1
+        );
+        assert_eq!(
+            inspect_file(&type2).unwrap().unwrap().format,
+            AppImageFormat::Type2
+        );
         fs::remove_dir_all(directory).unwrap();
     }
 
