@@ -213,7 +213,12 @@ impl MetadataCatalog {
             })?;
             if file
                 .metadata()
-                .map_err(|error| format!("cannot inspect AppStream catalog {}: {error}", path.display()))?
+                .map_err(|error| {
+                    format!(
+                        "cannot inspect AppStream catalog {}: {error}",
+                        path.display()
+                    )
+                })?
                 .len()
                 > MAX_CATALOG_BYTES as u64
             {
