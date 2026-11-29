@@ -1,8 +1,8 @@
 # ArchStore
 
-ArchStore is a planned software center for Arch Linux and Arch-based distributions. It aims to bring system packages, AUR packages, Flatpak applications, and AppImages into one clear, native desktop experience.
+ArchStore is an early-stage software center for Arch Linux and Arch-based distributions. It aims to bring system packages, AUR packages, Flatpak applications, and AppImages into one clear, native desktop experience.
 
-> **Status:** Early development / planning. Features described here are goals, not claims of implemented functionality.
+> **Status:** Early development. The Rust core includes read-only Arch/AUR/Flatpak discovery, AppImage file integration primitives, and local AppStream metadata indexing. A standalone Qt 6 / Kirigami shell exists; live UI search and package transactions are not implemented.
 
 ## Goals
 
@@ -42,7 +42,11 @@ The exact architecture may evolve as implementation and testing progress.
 
 ## Development
 
-ArchStore is currently in its planning stage. Contributions, design feedback, and implementation discussions are welcome; please check the issue tracker for current work.
+- Rust core: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace`.
+- Qt 6 / Kirigami app shell: see [`app/README.md`](app/README.md). It is a separate Cargo crate because building it requires Qt 6 and KDE Kirigami system libraries.
+- The QML search control is currently a UI placeholder. It does not yet invoke package-source searches or install/remove software.
+
+Contributions, design feedback, and implementation discussions are welcome; please check the issue tracker for current work.
 
 ## License
 
