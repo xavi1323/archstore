@@ -64,6 +64,7 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
     let mut reader = Reader::from_str(xml);
     reader.config_mut().trim_text(true);
     let mut stack: Vec<String> = Vec::new();
+    let mut text_buffer = String::new();
     let mut component_id = None;
     let mut name = None;
     let mut summary = None;
@@ -133,47 +134,11 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                 let decoded = event.decode().map_err(|error| format!("invalid AppStream text: {error}"))?;
                 let value = quick_xml::escape::unescape(decoded.as_ref())
                     .map_err(|error| format!("invalid AppStream entity: {error}"))?;
-                apply_text_value(
-                    &stack.join("/"),
-                    value.trim(),
-                    icon_type.as_deref(),
-                    url_type.as_deref(),
-                    image_type.as_deref(),
-                    active_screenshot,
-                    &mut component_id,
-                    &mut name,
-                    &mut summary,
-                    &mut description,
-                    &mut developer,
-                    &mut license,
-                    &mut homepage,
-                    &mut categories,
-                    &mut icon_name,
-                    &mut icon_url,
-                    &mut screenshots,
-                );
+                append_text_fragment(&mut text_buffer, value.as_ref());
             }
             Ok(Event::CData(event)) => {
                 let value = event.decode().map_err(|error| format!("invalid AppStream CDATA: {error}"))?;
-                apply_text_value(
-                    &stack.join("/"),
-                    value.trim(),
-                    icon_type.as_deref(),
-                    url_type.as_deref(),
-                    image_type.as_deref(),
-                    active_screenshot,
-                    &mut component_id,
-                    &mut name,
-                    &mut summary,
-                    &mut description,
-                    &mut developer,
-                    &mut license,
-                    &mut homepage,
-                    &mut categories,
-                    &mut icon_name,
-                    &mut icon_url,
-                    &mut screenshots,
-                );
+                append_text_fragment(&mut text_buffer, value.as_ref());
             }
             Ok(Event::GeneralRef(event)) => {
                 let value = if let Some(character) = event
@@ -191,9 +156,13 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                         _ => return Err("unknown AppStream XML entity reference".into()),
                     }
                 };
+                append_text_fragment(&mut text_buffer, &value);
+            }
+            Ok(Event::End(event)) => {
+                let value = std::mem::take(&mut text_buffer);
                 apply_text_value(
                     &stack.join("/"),
-                    &value,
+                    value.trim(),
                     icon_type.as_deref(),
                     url_type.as_deref(),
                     image_type.as_deref(),
@@ -210,8 +179,6 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                     &mut icon_url,
                     &mut screenshots,
                 );
-            }
-            Ok(Event::End(event)) => {
                 let tag = String::from_utf8_lossy(event.local_name().as_ref()).into_owned();
                 if tag == "screenshot" {
                     active_screenshot = None;
@@ -254,6 +221,22 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
     })
 }
 
+
+fn append_text_fragment(buffer: &mut String, fragment: &str) {
+    let remaining = MAX_TEXT_BYTES.saturating_sub(buffer.len());
+    if remaining == 0 {
+        return;
+    }
+    let mut end = 0;
+    for (index, character) in fragment.char_indices() {
+        let next = index + character.len_utf8();
+        if next > remaining {
+            break;
+        }
+        end = next;
+    }
+    buffer.push_str(&fragment[..end]);
+}
 
 fn apply_text_value(
     path: &str,
