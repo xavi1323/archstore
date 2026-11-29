@@ -208,7 +208,23 @@ impl MetadataCatalog {
         let mut total_bytes = 0_usize;
 
         for path in paths {
-            let compressed = fs::read(path).map_err(|error| {
+            let file = fs::File::open(path).map_err(|error| {
+                format!("cannot open AppStream catalog {}: {error}", path.display())
+            })?;
+            if file
+                .metadata()
+                .map_err(|error| format!("cannot inspect AppStream catalog {}: {error}", path.display()))?
+                .len()
+                > MAX_CATALOG_BYTES as u64
+            {
+                return Err(format!(
+                    "AppStream catalog {} exceeds the 32 MiB file limit",
+                    path.display()
+                ));
+            }
+            let mut bounded_file = file.take((MAX_CATALOG_BYTES + 1) as u64);
+            let mut compressed = Vec::new();
+            bounded_file.read_to_end(&mut compressed).map_err(|error| {
                 format!("cannot read AppStream catalog {}: {error}", path.display())
             })?;
             if compressed.len() > MAX_CATALOG_BYTES {
