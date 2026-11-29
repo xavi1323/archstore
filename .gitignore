@@ -1,0 +1,26 @@
+# Build output
+/build/
+/cmake-build-*/
+/target/
+/out/
+
+# Qt / QML tooling
+.qmlcache/
+.qmlls.ini
+*.qmlproject.user
+*.pro.user*
+
+# IDEs and editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
