@@ -113,3 +113,11 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Details:** Corrected import ordering and line wrapping in the Arch adapter, AUR adapter, and shared domain models.
 - **Reason:** The previous CI run stopped at `cargo fmt --all -- --check`, so Clippy and tests were skipped. Fix the reported formatting failures before using CI to assess compilation and tests.
 - **Verification:** The three sequential GitHub updates were accepted. The latest CI run after these changes is pending; no formatting, Clippy, or test pass is claimed until that run completes.
+
+
+### 2026-11-29 — Add read-only AUR PKGBUILD retrieval
+- **Changed:** Extended `core/src/aur.rs` with `AurClient::fetch_pkgbuild`, a plain-text retrieval method for the package base's PKGBUILD. Updated `docs/ROADMAP.md` to show that retrieval exists while the review UI and related-file support remain incomplete.
+- **Details:** Uses the fixed official AUR cgit host and the documented `plain/PKGBUILD?h=...` route. Validates package-base names before constructing the request, enforces a 1 MiB response cap, and returns text without interpreting or executing it.
+- **Research:** Firecrawl fetched an actual AUR cgit plain-file response for `paru-bin`, confirming that the endpoint returns PKGBUILD text. ArchWiki warns that AUR PKGBUILDs and related files are unofficial and must be inspected before building.
+- **Reason:** Add the source-material retrieval foundation needed for a future explicit PKGBUILD review experience, without introducing a build or privileged execution path.
+- **Verification:** The preceding commit's GitHub Actions run passed formatting, Clippy, and workspace tests. This new PKGBUILD change has been committed but its own CI run and read-back verification are still pending.
