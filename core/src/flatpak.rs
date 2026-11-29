@@ -70,10 +70,7 @@ pub struct FlatpakSearchResult {
 
 /// List remotes configured for exactly one installation scope.
 pub fn remotes(scope: FlatpakScope) -> io::Result<Vec<FlatpakRemote>> {
-    let output = run_flatpak(
-        scope,
-        &["remotes", "--columns=name,title,url"],
-    )?;
+    let output = run_flatpak(scope, &["remotes", "--columns=name,title,url"])?;
     parse_remotes(&output, scope)
 }
 
@@ -144,7 +141,10 @@ fn parse_rows(output: &str, expected_columns: usize) -> io::Result<Vec<Vec<Strin
             continue;
         }
 
-        let fields: Vec<String> = line.split('\t').map(|field| field.trim().to_owned()).collect();
+        let fields: Vec<String> = line
+            .split('\t')
+            .map(|field| field.trim().to_owned())
+            .collect();
         if fields.len() != expected_columns {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -189,7 +189,10 @@ fn parse_installed_refs(output: &str, scope: FlatpakScope) -> io::Result<Vec<Fla
         .into_iter()
         .map(|row| {
             let ref_id = optional(&row[0]).ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidData, "installed Flatpak ref is missing")
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "installed Flatpak ref is missing",
+                )
             })?;
             let (kind, app_id) = match ref_id.split_once('/') {
                 Some(("app", id)) | Some(("runtime", id)) => {
@@ -219,10 +222,7 @@ fn parse_installed_refs(output: &str, scope: FlatpakScope) -> io::Result<Vec<Fla
         .collect()
 }
 
-fn parse_search_results(
-    output: &str,
-    scope: FlatpakScope,
-) -> io::Result<Vec<FlatpakSearchResult>> {
+fn parse_search_results(output: &str, scope: FlatpakScope) -> io::Result<Vec<FlatpakSearchResult>> {
     parse_rows(output, 6)?
         .into_iter()
         .map(|row| {
@@ -238,10 +238,7 @@ fn parse_search_results(
                 description: optional(&row[1]),
                 version: optional(&row[3]),
                 branch: optional(&row[4]),
-                remotes: row[5]
-                    .split(',')
-                    .filter_map(optional)
-                    .collect(),
+                remotes: row[5].split(',').filter_map(optional).collect(),
                 scope,
             })
         })
