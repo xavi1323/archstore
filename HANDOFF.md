@@ -442,3 +442,11 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Applied the rustfmt-reported line wrapping to `app/build.rs`.
 - **Reason:** The new standalone-app CI formatting check found one formatting-only difference and skipped manifest validation and subsequent checks.
 - **Verification:** Formatting correction committed. A fresh workflow run will verify both app formatting and manifest metadata.
+
+
+### 2026-11-29 — Verify metadata completion and Qt app static checks
+
+- **Changed:** Updated this handoff with the final CI result for the metadata loader, source adapters, app scaffold, and CI configuration.
+- **Details:** GitHub Actions run `46238569823` passed root workspace formatting, standalone app Rust formatting, standalone app Cargo manifest validation, Clippy with warnings denied, and `cargo test --workspace`; 50 tests passed, 0 failed. The run used source commit `bb449e6b96d8c5ca14de028b20566ac845a99933`.
+- **Reason:** Confirm that the completed Step 6 backend and the Step 7 starter files pass all checks that can run without Qt/Kirigami system libraries.
+- **Verification limits:** The app manifest and Rust formatting passed, but the Qt application itself was not compiled or launched. Real Arch AppStream cache discovery, Flatpak system integration, QML runtime imports, and GUI behavior still require an Arch/KDE host.
