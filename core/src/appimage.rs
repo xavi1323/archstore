@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 
@@ -30,9 +30,88 @@ pub struct AppImageRecord {
     pub path: PathBuf,
     pub format: AppImageFormat,
     pub size_bytes: u64,
+    /// Stable filesystem identity used to detect renames within one filesystem.
+    pub identity: AppImageFileIdentity,
+    /// Modification timestamp captured during discovery.
+    pub modified_seconds: i64,
+    /// Nanosecond portion of the modification timestamp.
+    pub modified_nanoseconds: i64,
     pub executable: bool,
     /// Display name derived from the filename, not trusted embedded metadata.
     pub name: String,
+}
+
+/// Stable identity of a regular file on a Unix filesystem.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct AppImageFileIdentity {
+    pub device: u64,
+    pub inode: u64,
+}
+
+/// Difference between two discovery snapshots.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum AppImageChange {
+    Added(AppImageRecord),
+    Removed(AppImageRecord),
+    Moved { previous: AppImageRecord, current: AppImageRecord },
+    Modified { previous: AppImageRecord, current: AppImageRecord },
+    Unchanged(AppImageRecord),
+}
+
+/// Compare consecutive discovery snapshots to detect additions, removals,
+/// renames, and in-place file changes. A rename is recognized only when the
+/// device/inode identity is preserved; cross-filesystem moves appear as a
+/// removal plus an addition.
+#[must_use]
+pub fn reconcile(previous: &[AppImageRecord], current: &[AppImageRecord]) -> Vec<AppImageChange> {
+    let mut consumed = vec![false; current.len()];
+    let mut changes = Vec::new();
+
+    for old in previous {
+        let identity_match = current.iter().enumerate().find(|(index, candidate)| {
+            !consumed[*index] && candidate.identity == old.identity
+        });
+        if let Some((index, candidate)) = identity_match {
+            consumed[index] = true;
+            if candidate.path != old.path {
+                changes.push(AppImageChange::Moved {
+                    previous: old.clone(),
+                    current: candidate.clone(),
+                });
+            } else if candidate.size_bytes != old.size_bytes
+                || candidate.modified_seconds != old.modified_seconds
+                || candidate.modified_nanoseconds != old.modified_nanoseconds
+            {
+                changes.push(AppImageChange::Modified {
+                    previous: old.clone(),
+                    current: candidate.clone(),
+                });
+            } else {
+                changes.push(AppImageChange::Unchanged(candidate.clone()));
+            }
+            continue;
+        }
+
+        let path_match = current.iter().enumerate().find(|(index, candidate)| {
+            !consumed[*index] && candidate.path == old.path
+        });
+        if let Some((index, candidate)) = path_match {
+            consumed[index] = true;
+            changes.push(AppImageChange::Modified {
+                previous: old.clone(),
+                current: candidate.clone(),
+            });
+        } else {
+            changes.push(AppImageChange::Removed(old.clone()));
+        }
+    }
+
+    for (index, candidate) in current.iter().enumerate() {
+        if !consumed[index] {
+            changes.push(AppImageChange::Added(candidate.clone()));
+        }
+    }
+    changes
 }
 
 /// Scan configured directories without executing or mounting candidate files.
@@ -129,6 +208,12 @@ pub fn inspect_file(path: &Path) -> io::Result<Option<AppImageRecord>> {
         path,
         format,
         size_bytes: metadata.len(),
+        identity: AppImageFileIdentity {
+            device: metadata.dev(),
+            inode: metadata.ino(),
+        },
+        modified_seconds: metadata.mtime(),
+        modified_nanoseconds: metadata.mtime_nsec(),
         executable,
         name,
     }))
@@ -439,6 +524,25 @@ mod tests {
         assert!(!desktop.exists());
         assert!(record.path.exists());
 
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn reconciles_renames_removals_and_additions() {
+        let directory = temp_dir("reconcile");
+        let old_path = directory.join("Old.AppImage");
+        write_appimage(&old_path, AppImageFormat::Type2, true);
+        let previous = inspect_file(&old_path).unwrap().unwrap();
+        let new_path = directory.join("Renamed.AppImage");
+        fs::rename(&old_path, &new_path).unwrap();
+        let current = inspect_file(&new_path).unwrap().unwrap();
+        let changes = reconcile(std::slice::from_ref(&previous), std::slice::from_ref(&current));
+        assert!(matches!(changes.as_slice(), [AppImageChange::Moved { .. }]));
+
+        let removed = reconcile(std::slice::from_ref(&current), &[]);
+        assert!(matches!(removed.as_slice(), [AppImageChange::Removed(_)]));
+        let added = reconcile(&[], std::slice::from_ref(&current));
+        assert!(matches!(added.as_slice(), [AppImageChange::Added(_)]));
         fs::remove_dir_all(directory).unwrap();
     }
 
