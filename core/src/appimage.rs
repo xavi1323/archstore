@@ -315,12 +315,158 @@ fn escape_desktop_value(value: &str) -> String {
 }
 
 fn escape_exec_argument(value: &str) -> String {
-    let escaped = value
-        .replace('\\', "\\\\")
-        .replace('"', "\\\"")
-        .replace('`', "\\`")
-        .replace('$', "\\$")
-        .replace('%', "%%");
+    let mut escaped = String::new();
+    for character in value.chars() {
+        match character {
+            '\\' => escaped.push_str(r"\\\\"),
+            '"' => escaped.push_str(r#"\\\""#),
+            '`' => escaped.push_str(r"\\`"),
+            '
+
+fn stable_hash(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf29ce484222325, |hash, byte| {
+        (hash ^ u64::from(*byte)).wrapping_mul(0x100000001b3)
+    })
+}
+
+fn hex_encode(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut encoded = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        encoded.push(HEX[(byte >> 4) as usize] as char);
+        encoded.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    encoded
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
+
+    fn temp_dir(label: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "archstore-appimage-{label}-{}-{}",
+            std::process::id(),
+            NEXT_TEMP.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir_all(&path).unwrap();
+        path
+    }
+
+    fn write_appimage(path: &Path, format: AppImageFormat, executable: bool) {
+        let mut header = [0u8; HEADER_BYTES];
+        header[..4].copy_from_slice(b"\x7fELF");
+        header[8..11].copy_from_slice(match format {
+            AppImageFormat::Type1 => b"AI\x01",
+            AppImageFormat::Type2 => b"AI\x02",
+        });
+        fs::write(path, header).unwrap();
+        let mut permissions = fs::metadata(path).unwrap().permissions();
+        permissions.set_mode(if executable { 0o755 } else { 0o644 });
+        fs::set_permissions(path, permissions).unwrap();
+    }
+
+    #[test]
+    fn identifies_type1_and_type2_without_executing() {
+        let directory = temp_dir("formats");
+        let type1 = directory.join("Legacy.AppImage");
+        let type2 = directory.join("Modern");
+        write_appimage(&type1, AppImageFormat::Type1, true);
+        write_appimage(&type2, AppImageFormat::Type2, true);
+
+        assert_eq!(
+            inspect_file(&type1).unwrap().unwrap().format,
+            AppImageFormat::Type1
+        );
+        assert_eq!(
+            inspect_file(&type2).unwrap().unwrap().format,
+            AppImageFormat::Type2
+        );
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn ignores_non_appimages_and_non_executable_files_are_reported() {
+        let directory = temp_dir("invalid");
+        let invalid = directory.join("not-an-appimage");
+        fs::write(&invalid, b"plain text that is not an ELF file").unwrap();
+        let non_executable = directory.join("no-permission.AppImage");
+        write_appimage(&non_executable, AppImageFormat::Type2, false);
+
+        assert!(inspect_file(&invalid).unwrap().is_none());
+        assert!(!inspect_file(&non_executable).unwrap().unwrap().executable);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn discovers_nested_files_without_following_symlinks() {
+        let directory = temp_dir("discovery");
+        let nested = directory.join("nested");
+        fs::create_dir_all(&nested).unwrap();
+        let app = nested.join("Editor.AppImage");
+        write_appimage(&app, AppImageFormat::Type2, true);
+
+        let found = discover(std::slice::from_ref(&directory)).unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].name, "Editor");
+
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn registers_and_unregisters_only_archstore_desktop_entries() {
+        let directory = temp_dir("registration");
+        let apps = directory.join("Applications");
+        fs::create_dir_all(&apps).unwrap();
+        let app = directory.join("A $Editor.AppImage");
+        write_appimage(&app, AppImageFormat::Type2, true);
+        let record = inspect_file(&app).unwrap().unwrap();
+
+        let desktop = register(&record, &apps).unwrap();
+        let contents = fs::read_to_string(&desktop).unwrap();
+        assert!(contents.contains("Name=A $Editor"));
+        assert!(contents.contains("Exec=\""));
+        assert!(contents.contains("X-ArchStore-AppImage-Path-HEX="));
+        unregister(&record, &apps).unwrap();
+        assert!(!desktop.exists());
+        assert!(record.path.exists());
+
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn refuses_to_remove_non_appimage_files() {
+        let directory = temp_dir("remove");
+        let file = directory.join("important.txt");
+        fs::write(&file, "keep").unwrap();
+
+        assert_eq!(
+            remove_file(&file).unwrap_err().kind(),
+            io::ErrorKind::InvalidInput
+        );
+        assert!(file.exists());
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn percent_and_exec_metacharacters_are_escaped() {
+        let escaped = escape_exec_argument(r#"/tmp/A $B%20`"\\tail.AppImage"#);
+        assert!(escaped.starts_with('"') && escaped.ends_with('"'));
+        assert!(escaped.contains(r"\\$"));
+        assert!(escaped.contains("%%"));
+        assert!(escaped.contains(r"\\`"));
+        assert!(escaped.contains(r#"\\\""#));
+        assert!(escaped.contains(r"\\\\"));
+    }
+}
+ => escaped.push_str(r"\\$"),
+            '%' => escaped.push_str("%%"),
+            other => escaped.push(other),
+        }
+    }
     format!("\"{escaped}\"")
 }
 
