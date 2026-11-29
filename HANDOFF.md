@@ -465,3 +465,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Reason:** Move the Kirigami shell from placeholder search toward a working unified catalog experience.
 - **Safety/limitations:** This search is synchronous and can temporarily block the GUI thread, especially on network latency. AUR RPC is timeout-bounded by its core adapter; Flatpak searches do not refresh remote metadata. Official Arch search does not synchronize databases. AppImage discovery, asynchronous search/threading, source filters, richer result cards, and details/screenshots are not yet integrated. Flatpak refs are currently constructed from the returned app ID, host architecture, and branch; this is provisional identity normalization and requires validation against actual Flatpak output.
 - **Verification:** GitHub write accepted; read-back and CI pending. No Qt build or GUI runtime test claimed.
+
+
+### 2026-11-29 — Correct transaction-preview formatting detected by CI
+- **Changed:** Applied rustfmt's required wrapping to `core/src/transaction.rs`.
+- **Reason:** GitHub Actions run `46239160152` failed at the workspace formatting check; later checks were skipped. The failure was formatting-only.
+- **Verification:** Correction committed as `a7e756ef7563440153656182718979348eee452f`. Read-back and CI verification for this correction are pending. No compile, Clippy, or tests are claimed.
