@@ -104,37 +104,25 @@ Kirigami.ApplicationWindow {
                 }
             }
 
-            Item {
-                Layout.fillHeight: true
+            Label {
                 Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                opacity: 0.72
+                text: backend.status
+            }
 
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width, 520)
-                    spacing: Kirigami.Units.mediumSpacing
+            ScrollView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
 
-                    Kirigami.Heading {
-                        Layout.fillWidth: true
-                        text: qsTr("Your software, in one place")
-                        level: 2
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        horizontalAlignment: Text.AlignHCenter
-                        opacity: 0.72
-                        text: qsTr("Search across your enabled sources. Results will keep their source and package identity visible.")
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        opacity: 0.62
-                        text: backend.status
-                    }
+                TextArea {
+                    text: backend.results
+                    readOnly: true
+                    wrapMode: TextEdit.Wrap
+                    background: null
+                    font.family: "monospace"
+                    placeholderText: qsTr("Search results will appear here.")
                 }
             }
         }
