@@ -477,3 +477,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Formatted `app/src/backend.rs` as required by the standalone app Rust formatting check.
 - **Reason:** Run `46239301809` passed workspace formatting but failed the separate app formatting step, so manifest validation and later checks were skipped.
 - **Verification:** Backend formatting correction committed as `768ebc5e4a18fb91a7f40e711fe97a04bd6dda0f`; read-back and CI pending. No application build or runtime verification claimed.
+
+
+### 2026-11-29 — Finish remaining backend rustfmt adjustment
+- **Changed:** Wrapped the summary fallback expression in `app/src/backend.rs` to match rustfmt.
+- **Reason:** CI run `46239339199` identified one remaining app-formatting discrepancy; later checks were skipped.
+- **Verification:** Correction committed as `057464214593a28a137713aa6aea99d987e0828b`; read-back and CI are pending. No Qt build or runtime validation claimed.
