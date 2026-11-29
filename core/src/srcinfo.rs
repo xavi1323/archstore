@@ -95,7 +95,9 @@ pub fn parse_srcinfo(input: &str) -> Result<SrcInfo, String> {
             }
             "pkgname" => {
                 if package_base.is_none() {
-                    return Err(format!("line {line_number}: pkgname appears before pkgbase"));
+                    return Err(format!(
+                        "line {line_number}: pkgname appears before pkgbase"
+                    ));
                 }
                 validate_name(value, "pkgname", line_number)?;
                 package_sections.push((value.to_owned(), BTreeMap::new()));
@@ -133,7 +135,11 @@ pub fn parse_srcinfo(input: &str) -> Result<SrcInfo, String> {
     for required in ["pkgver", "pkgrel"] {
         match base_fields.get(required).map(Vec::as_slice) {
             Some([value]) if !value.is_empty() => {}
-            _ => return Err(format!("pkgbase must define exactly one non-empty {required}")),
+            _ => {
+                return Err(format!(
+                    "pkgbase must define exactly one non-empty {required}"
+                ));
+            }
         }
     }
 
@@ -168,9 +174,18 @@ fn validate_name(value: &str, field: &str, line_number: usize) -> Result<(), Str
 fn forbidden_package_field(key: &str) -> bool {
     matches!(key, "epoch" | "pkgver" | "pkgrel" | "validpgpkeys")
         || [
-            "checkdepends", "makedepends", "source", "noextract", "b2sums",
-            "cksum", "md5sums", "sha1sums", "sha224sums", "sha256sums",
-            "sha384sums", "sha512sums",
+            "checkdepends",
+            "makedepends",
+            "source",
+            "noextract",
+            "b2sums",
+            "cksum",
+            "md5sums",
+            "sha1sums",
+            "sha224sums",
+            "sha256sums",
+            "sha384sums",
+            "sha512sums",
         ]
         .iter()
         .any(|prefix| key == *prefix || key.starts_with(&format!("{prefix}_")))
@@ -185,13 +200,19 @@ fn merge_fields(
         if MULTI_VALUE_KEYS.contains(&key.as_str()) || is_arch_specific_multi_value(key) {
             if values.iter().any(String::is_empty) {
                 merged.remove(key);
-                let remaining: Vec<String> =
-                    values.iter().filter(|value| !value.is_empty()).cloned().collect();
+                let remaining: Vec<String> = values
+                    .iter()
+                    .filter(|value| !value.is_empty())
+                    .cloned()
+                    .collect();
                 if !remaining.is_empty() {
                     merged.insert(key.clone(), remaining);
                 }
             } else {
-                merged.entry(key.clone()).or_default().extend(values.clone());
+                merged
+                    .entry(key.clone())
+                    .or_default()
+                    .extend(values.clone());
             }
         } else {
             merged.insert(key.clone(), values.clone());
@@ -251,30 +272,31 @@ pkgname = sample-docs
         assert!(parse_srcinfo("").is_err());
         assert!(parse_srcinfo("pkgbase = sample\npkgname = sample").is_err());
         assert!(parse_srcinfo("pkgbase = sample\npkgver = 1\npkgname = sample").is_err());
-        assert!(parse_srcinfo(
-            "pkgbase = sample\npkgver = 1\npkgrel = 1"
-        )
-        .is_err());
+        assert!(parse_srcinfo("pkgbase = sample\npkgver = 1\npkgrel = 1").is_err());
     }
 
     #[test]
     fn rejects_misordered_or_duplicate_sections() {
         assert!(parse_srcinfo("pkgname = sample").is_err());
-        assert!(parse_srcinfo(
-            "pkgbase = sample\npkgver = 1\npkgrel = 1\npkgbase = other\npkgname = sample"
-        )
-        .is_err());
+        assert!(
+            parse_srcinfo(
+                "pkgbase = sample\npkgver = 1\npkgrel = 1\npkgbase = other\npkgname = sample"
+            )
+            .is_err()
+        );
     }
 
     #[test]
     fn rejects_build_only_fields_in_split_package_sections() {
-        let input = "pkgbase = sample\npkgver = 1\npkgrel = 1\npkgname = sample\nmakedepends = cmake";
+        let input =
+            "pkgbase = sample\npkgver = 1\npkgrel = 1\npkgname = sample\nmakedepends = cmake";
         assert!(parse_srcinfo(input).is_err());
     }
 
     #[test]
     fn retains_unknown_and_architecture_specific_fields() {
-        let input = "pkgbase = sample\npkgver = 1\npkgrel = 1\ndepends_x86_64 = zlib\npkgname = sample";
+        let input =
+            "pkgbase = sample\npkgver = 1\npkgrel = 1\ndepends_x86_64 = zlib\npkgname = sample";
         let parsed = parse_srcinfo(input).unwrap();
         assert_eq!(parsed.packages[0].values("depends_x86_64"), ["zlib"]);
     }
