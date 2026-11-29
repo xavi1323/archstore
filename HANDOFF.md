@@ -368,3 +368,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Applied the exact formatting adjustments reported by CI in `core/src/metadata.rs`.
 - **Reason:** CI run `46237314562` and its follow-up detected formatting-only differences; the first run stopped at `cargo fmt --check`, so Clippy and tests were not reached.
 - **Verification:** Formatting correction committed. The latest source and handoff commits require a fresh CI run; no test or Clippy pass is claimed yet.
+
+
+### 2026-11-29 — Include catalog identity tags in the parser allowlist
+
+- **Changed:** Added `component/pkgname` and `component/bundles/bundle` to the AppStream parser's bounded text-path allowlist.
+- **Reason:** CI run `46237384221` passed formatting and Clippy but exposed two failing tests: the new identity fields were handled by the value router but were not yet permitted into its text accumulator. This change closes that gap.
+- **Verification:** Source correction committed; a fresh CI run is required. The previous run had 43 passing tests and 2 failing identity-mapping tests; no full pass is claimed.
