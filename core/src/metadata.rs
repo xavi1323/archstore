@@ -212,17 +212,24 @@ impl MetadataCatalog {
             } else {
                 compressed
             };
-            if bytes.len() > MAX_CATALOG_BYTES || total_bytes.saturating_add(bytes.len()) > MAX_CATALOG_BYTES * 4 {
-                return Err("combined AppStream catalogs exceed the 128 MiB decompressed limit".into());
+            if bytes.len() > MAX_CATALOG_BYTES
+                || total_bytes.saturating_add(bytes.len()) > MAX_CATALOG_BYTES * 4
+            {
+                return Err(
+                    "combined AppStream catalogs exceed the 128 MiB decompressed limit".into(),
+                );
             }
             total_bytes += bytes.len();
-            let xml = std::str::from_utf8(&bytes)
-                .map_err(|error| format!("AppStream catalog {} is not UTF-8: {error}", path.display()))?;
+            let xml = std::str::from_utf8(&bytes).map_err(|error| {
+                format!("AppStream catalog {} is not UTF-8: {error}", path.display())
+            })?;
             let parsed = Self::from_xml(xml)?;
             for component in parsed.components {
                 catalog.push(component);
                 if catalog.components.len() > MAX_CATALOG_COMPONENTS {
-                    return Err("combined AppStream catalogs exceed the 20,000 component limit".into());
+                    return Err(
+                        "combined AppStream catalogs exceed the 20,000 component limit".into(),
+                    );
                 }
             }
         }
@@ -303,10 +310,16 @@ impl MetadataCatalog {
     fn push(&mut self, metadata: SoftwareMetadata) {
         let index = self.components.len();
         for package in &metadata.package_names {
-            self.arch_packages.entry(package.clone()).or_default().push(index);
+            self.arch_packages
+                .entry(package.clone())
+                .or_default()
+                .push(index);
         }
         for reference in &metadata.flatpak_refs {
-            self.flatpak_refs.entry(reference.clone()).or_default().push(index);
+            self.flatpak_refs
+                .entry(reference.clone())
+                .or_default()
+                .push(index);
         }
         self.components.push(metadata);
     }
@@ -345,7 +358,10 @@ fn collect_catalog_files(
             collect_catalog_files(&entry.path(), depth + 1, files, visited);
         } else if file_type.is_file() {
             let path = entry.path();
-            let name = path.file_name().and_then(|name| name.to_str()).unwrap_or("");
+            let name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("");
             if name.ends_with(".xml") || name.ends_with(".xml.gz") {
                 files.push(path);
             }
@@ -783,8 +799,17 @@ mod tests {
         </components>"#;
         let catalog = MetadataCatalog::from_xml(xml).unwrap();
         assert_eq!(catalog.component_count(), 2);
-        assert_eq!(catalog.arch_package("editor").unwrap().component_id, "org.example.Editor");
-        assert_eq!(catalog.flatpak_ref("app/org.example.Paint/x86_64/stable").unwrap().component_id, "org.example.Paint");
+        assert_eq!(
+            catalog.arch_package("editor").unwrap().component_id,
+            "org.example.Editor"
+        );
+        assert_eq!(
+            catalog
+                .flatpak_ref("app/org.example.Paint/x86_64/stable")
+                .unwrap()
+                .component_id,
+            "org.example.Paint"
+        );
         assert!(catalog.arch_package("Editor").is_none());
     }
 
@@ -798,7 +823,10 @@ mod tests {
             "editor",
         );
         assert!(catalog.enrich_arch_item(&mut arch));
-        assert_eq!(arch.metadata.as_ref().unwrap().component_id, "org.example.Editor");
+        assert_eq!(
+            arch.metadata.as_ref().unwrap().component_id,
+            "org.example.Editor"
+        );
 
         let mut aur = SoftwareItem::new(
             crate::SoftwareId::new(crate::SoftwareSource::Aur, "editor"),
