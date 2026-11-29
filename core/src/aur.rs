@@ -14,6 +14,7 @@ use crate::{InstallScope, InstalledState, SoftwareId, SoftwareItem, SoftwareSour
 
 const AUR_RPC_BASE: &str = "https://aur.archlinux.org/rpc/v5/";
 const MAX_INFO_PACKAGES: usize = 200;
+const MAX_AUR_REQUEST_URI_BYTES: usize = 4000;
 const MAX_PKGBUILD_BYTES: u64 = 1024 * 1024;
 
 type AurResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
@@ -177,8 +178,11 @@ impl AurClient {
         {
             let mut query = url.query_pairs_mut();
             for name in names {
-                query.append_pair("arg[]", name);
+                query.append_pair("arg[]", validate_package_base(name)?);
             }
+        }
+        if url.as_str().len() > MAX_AUR_REQUEST_URI_BYTES {
+            return Err("AUR info request exceeds the safe URI-size limit; split the batch".into());
         }
 
         let response: AurRpcResponse = self.http.get(url).send()?.error_for_status()?.json()?;
@@ -196,11 +200,7 @@ impl AurClient {
     /// The fixed AUR cgit host is used, package-base names and relative file
     /// paths are validated, and each response is capped at 1 MiB. Returned
     /// content is never interpreted or executed.
-    pub fn fetch_build_file(
-        &self,
-        package_base: &str,
-        file_path: &str,
-    ) -> AurResult<String> {
+    pub fn fetch_build_file(&self, package_base: &str, file_path: &str) -> AurResult<String> {
         let package_base = validate_package_base(package_base)?;
         let file_path = validate_build_file_path(file_path)?;
         let mut url = reqwest::Url::parse("https://aur.archlinux.org/cgit/aur.git/")?;
@@ -355,6 +355,14 @@ mod tests {
         assert!(validate_package_base("../paru-bin").is_err());
         assert!(validate_package_base("paru-bin?x=1").is_err());
         assert!(validate_package_base("bad name").is_err());
+    }
+
+    #[test]
+    fn rejects_info_batches_that_exceed_uri_size_limit() {
+        let client = AurClient::new().unwrap();
+        let long_name = "a".repeat(255);
+        let names = vec![long_name.as_str(); 20];
+        assert!(client.info(&names).is_err());
     }
 
     #[test]
