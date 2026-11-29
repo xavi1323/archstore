@@ -39,7 +39,7 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 - [x] Add read-only enumeration of configured remotes and installed refs, separated by user/system installation.
 - [x] Add read-only application/runtime search scoped to configured user or system remotes.
 - [ ] Present app IDs, branches, runtimes, and installation scope in the UI.
-- [ ] Inspect and display permission metadata and permission changes before installation.
+- [x] Add read-only retrieval of installed permission metadata and remote application metadata; permission-diff UI and transaction previews remain.
 - [ ] Test the adapter on real user and system Flatpak installations.
 
 **Current status:** The Rust CLI adapter and parser tests are in place. No Flatpak mutation commands, metadata refresh, permission editing, or UI have been implemented.
