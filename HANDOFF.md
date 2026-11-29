@@ -361,3 +361,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Restricted AppStream catalog `<pkgname>` parsing to the single package association allowed by the catalog format, and tightened Flatpak ref segment validation to reject dot segments and unsafe characters.
 - **Reason:** Avoid accepting ambiguous multiple package mappings or malformed Flatpak refs as trusted exact identities.
 - **Verification:** Correction committed to `core/src/metadata.rs`; GitHub read-back and CI for the latest commit are pending. No tests are claimed yet.
+
+
+### 2026-11-29 — Apply Rust formatting to AppStream identity helpers
+
+- **Changed:** Applied the exact formatting adjustments reported by CI in `core/src/metadata.rs`.
+- **Reason:** CI run `46237314562` and its follow-up detected formatting-only differences; the first run stopped at `cargo fmt --check`, so Clippy and tests were not reached.
+- **Verification:** Formatting correction committed. The latest source and handoff commits require a fresh CI run; no test or Clippy pass is claimed yet.
