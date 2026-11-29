@@ -262,3 +262,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Replaced the malformed generated match arm in `escape_exec_argument` with a complete character-by-character implementation in `core/src/appimage.rs`.
 - **Reason:** CI run `46233025844` stopped at parsing because the previous generated edit accidentally split the dollar-sign match arm. Formatting, Clippy, and tests were skipped.
 - **Verification:** The function was rewritten and fetched back for source inspection. A new CI run is pending; no validation pass is claimed.
+
+
+### 2026-11-29 — Remove orphaned AppImage escaping fragment
+- **Changed:** Removed an orphaned duplicate tail from `core/src/appimage.rs` after the AppImage test module.
+- **Reason:** CI run `46233085664` stopped at parsing with an unexpected closing delimiter. The new Exec-escaping function itself was intact, but a stale fragment from the previous replacement remained after the module.
+- **Verification:** The file was fetched back and its tail now ends at the test module's closing brace. A fresh CI run is pending.
