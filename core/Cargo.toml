@@ -1,0 +1,14 @@
+[package]
+name = "archstore-core"
+version = "0.1.0"
+description = "Source-aware domain types for ArchStore"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "archstore_core"
+path = "src/lib.rs"
+
+[lints]
+workspace = true
