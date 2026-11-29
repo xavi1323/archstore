@@ -143,4 +143,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 ### 2026-11-29 — Bound AUR RPC info request URI size
 - **Changed:** Updated `core/src/aur.rs` to validate each requested package name and reject encoded AUR info request URLs over 4,000 bytes, in addition to the 200-name batch cap. Added a regression test for long package-name batches. Updated `docs/RESEARCH.md` with the URI bound.
 - **Reason:** The AUR RPC documentation describes a server URI limit; a package-count cap alone cannot guarantee a batch of unusually long names stays below it.
-- **Verification:** GitHub accepted the source and research commits. CI is pending; no pass is claimed for this change yet.
+- **Verification:** GitHub Actions run `46230589027` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace` for commit `04805f45673ab1b8e522f07911d9b0ee944be690`. The source and research files were fetched back from GitHub.
+
+
+### 2026-11-29 — Verify AUR discovery and build-file adapters
+- **Changed:** Updated this handoff's verification record only.
+- **Verification:** GitHub Actions run `46230589027` completed successfully for the current AUR info, URI-size guard, and generic build-file retrieval implementation. Formatting, Clippy, and all workspace tests passed. The run also checked the documentation changes in that commit. This does not verify live AUR network requests or any PKGBUILD's safety.
