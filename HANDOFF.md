@@ -435,3 +435,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Updated `.github/workflows/ci.yml` to run rustfmt against `app/Cargo.toml` and validate its standalone Cargo manifest without requiring Qt system libraries.
 - **Reason:** The Qt application is deliberately outside the default workspace. Its Rust formatting and package manifest should still be checked automatically, even though a real Qt/Kirigami build requires a host with those libraries installed.
 - **Verification:** Workflow change committed. The next CI run will validate both new checks; the application has not been compiled or launched.
+
+
+### 2026-11-29 — Format the CXX-Qt build script
+
+- **Changed:** Applied the rustfmt-reported line wrapping to `app/build.rs`.
+- **Reason:** The new standalone-app CI formatting check found one formatting-only difference and skipped manifest validation and subsequent checks.
+- **Verification:** Formatting correction committed. A fresh workflow run will verify both app formatting and manifest metadata.
