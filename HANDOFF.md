@@ -116,8 +116,8 @@ Useful references already collected in `docs/RESEARCH.md` include:
 
 
 ### 2026-11-29 — Add read-only AUR PKGBUILD retrieval
-- **Changed:** Extended `core/src/aur.rs` with `AurClient::fetch_pkgbuild`, a plain-text retrieval method for the package base's PKGBUILD. Updated `docs/ROADMAP.md` to show that retrieval exists while the review UI and related-file support remain incomplete.
+- **Changed:** Extended `core/src/aur.rs` with `AurClient::fetch_pkgbuild`, a plain-text retrieval method for the package base's PKGBUILD. Updated `docs/ROADMAP.md` and `docs/RESEARCH.md` to record the implementation and its research basis.
 - **Details:** Uses the fixed official AUR cgit host and the documented `plain/PKGBUILD?h=...` route. Validates package-base names before constructing the request, enforces a 1 MiB response cap, and returns text without interpreting or executing it.
 - **Research:** Firecrawl fetched an actual AUR cgit plain-file response for `paru-bin`, confirming that the endpoint returns PKGBUILD text. ArchWiki warns that AUR PKGBUILDs and related files are unofficial and must be inspected before building.
 - **Reason:** Add the source-material retrieval foundation needed for a future explicit PKGBUILD review experience, without introducing a build or privileged execution path.
-- **Verification:** The preceding commit's GitHub Actions run passed formatting, Clippy, and workspace tests. This new PKGBUILD change has been committed but its own CI run and read-back verification are still pending.
+- **Verification:** The preceding commit's GitHub Actions run passed formatting, Clippy, and workspace tests. The PKGBUILD implementation and documentation commits are present; their latest CI run and final read-back verification are still pending.
