@@ -191,17 +191,28 @@ impl AurClient {
         Ok(response.results)
     }
 
-    /// Fetch the PKGBUILD as plain text for inspection only.
+    /// Fetch a package build file as plain text for inspection only.
     ///
-    /// The fixed AUR cgit host is used, package-base names are validated, and
-    /// the response is capped at 1 MiB. The returned script is never executed.
-    pub fn fetch_pkgbuild(&self, package_base: &str) -> AurResult<String> {
+    /// The fixed AUR cgit host is used, package-base names and relative file
+    /// paths are validated, and each response is capped at 1 MiB. Returned
+    /// content is never interpreted or executed.
+    pub fn fetch_build_file(
+        &self,
+        package_base: &str,
+        file_path: &str,
+    ) -> AurResult<String> {
         let package_base = validate_package_base(package_base)?;
+        let file_path = validate_build_file_path(file_path)?;
         let mut url = reqwest::Url::parse("https://aur.archlinux.org/cgit/aur.git/")?;
-        url.path_segments_mut()
-            .map_err(|_| "AUR cgit URL cannot accept path segments")?
-            .push("plain")
-            .push("PKGBUILD");
+        {
+            let mut segments = url
+                .path_segments_mut()
+                .map_err(|_| "AUR cgit URL cannot accept path segments")?;
+            segments.push("plain");
+            for segment in file_path.split('/') {
+                segments.push(segment);
+            }
+        }
         url.query_pairs_mut().append_pair("h", package_base);
 
         let response = self.http.get(url).send()?.error_for_status()?;
@@ -209,7 +220,7 @@ impl AurClient {
             .content_length()
             .is_some_and(|length| length > MAX_PKGBUILD_BYTES)
         {
-            return Err("AUR PKGBUILD exceeds the 1 MiB response limit".into());
+            return Err("AUR build file exceeds the 1 MiB response limit".into());
         }
 
         let mut bytes = Vec::new();
@@ -217,9 +228,14 @@ impl AurClient {
             .take(MAX_PKGBUILD_BYTES + 1)
             .read_to_end(&mut bytes)?;
         if bytes.len() as u64 > MAX_PKGBUILD_BYTES {
-            return Err("AUR PKGBUILD exceeds the 1 MiB response limit".into());
+            return Err("AUR build file exceeds the 1 MiB response limit".into());
         }
         Ok(String::from_utf8(bytes)?)
+    }
+
+    /// Convenience wrapper for the package's PKGBUILD.
+    pub fn fetch_pkgbuild(&self, package_base: &str) -> AurResult<String> {
+        self.fetch_build_file(package_base, "PKGBUILD")
     }
 }
 
@@ -233,6 +249,24 @@ fn validate_package_base(package_base: &str) -> AurResult<&str> {
         return Err("invalid AUR package base name".into());
     }
     Ok(package_base)
+}
+
+fn validate_build_file_path(file_path: &str) -> AurResult<&str> {
+    let valid = !file_path.is_empty()
+        && file_path.len() <= 1024
+        && !file_path.starts_with('/')
+        && file_path.split('/').all(|segment| {
+            !segment.is_empty()
+                && segment != "."
+                && segment != ".."
+                && segment
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || b"@._+-".contains(&byte))
+        });
+    if !valid {
+        return Err("invalid AUR build-file path".into());
+    }
+    Ok(file_path)
 }
 
 #[cfg(test)]
@@ -321,6 +355,22 @@ mod tests {
         assert!(validate_package_base("../paru-bin").is_err());
         assert!(validate_package_base("paru-bin?x=1").is_err());
         assert!(validate_package_base("bad name").is_err());
+    }
+
+    #[test]
+    fn validates_build_file_paths_without_traversal_or_query_injection() {
+        assert_eq!(validate_build_file_path("PKGBUILD").unwrap(), "PKGBUILD");
+        assert_eq!(validate_build_file_path(".SRCINFO").unwrap(), ".SRCINFO");
+        assert_eq!(
+            validate_build_file_path("files/fix.patch").unwrap(),
+            "files/fix.patch"
+        );
+        assert!(validate_build_file_path("").is_err());
+        assert!(validate_build_file_path("../PKGBUILD").is_err());
+        assert!(validate_build_file_path("/PKGBUILD").is_err());
+        assert!(validate_build_file_path("files//fix.patch").is_err());
+        assert!(validate_build_file_path("PKGBUILD?x=1").is_err());
+        assert!(validate_build_file_path("bad name").is_err());
     }
 
     #[test]
