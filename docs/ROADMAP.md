@@ -5,11 +5,11 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 ## Phase 0 — Project foundation
 
 - [ ] Choose and add a project license.
-- [ ] Establish repository contribution and code-style rules.
+- [x] Establish repository contribution and code-style rules.
 - [ ] Decide minimum supported Arch environment and KDE/Qt versions.
-- [ ] Create the Qt/Kirigami application skeleton.
-- [ ] Create the Rust core crate and typed domain models.
-- [ ] Add automated formatting, linting, and build checks.
+- [x] Create the initial Qt 6 / Kirigami application skeleton.
+- [x] Create the Rust core crate and typed domain models.
+- [x] Add automated formatting, linting, and core workspace test checks.
 
 ## Phase 1 — Arch repository prototype
 
@@ -40,9 +40,10 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 - [x] Add read-only application/runtime search scoped to configured user or system remotes.
 - [ ] Present app IDs, branches, runtimes, and installation scope in the UI.
 - [x] Add read-only retrieval of installed permission metadata and remote application metadata; permission-diff UI and transaction previews remain.
+- [x] Convert installed application refs into source-aware software items and enrich them from exact local AppStream bundle mappings.
 - [ ] Test the adapter on real user and system Flatpak installations.
 
-**Current status:** The Rust CLI adapter and parser tests are in place. No Flatpak mutation commands, metadata refresh, permission editing, or UI have been implemented.
+**Current status:** The Rust CLI adapter and parser tests are in place. No Flatpak mutation commands, metadata refresh, permission editing, or real-system integration tests have been implemented.
 
 ## Phase 4 — AppImage support
 
@@ -55,16 +56,36 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 - [x] Track file identity across discovery snapshots and detect additions, removals, renames, and in-place changes (cross-filesystem moves appear as remove + add).
 - [x] Document integrity and publisher-verification limitations.
 
-## Phase 5 — Unified experience
+## Phase 5 — Unified catalog and metadata
 
 - [x] Add a source-aware catalog merge that preserves same-named packages from different sources.
-- [x] Add a bounded AppStream metadata model/parser for descriptions, developer, license, homepage, categories, icon references, and screenshot URLs.- [x] Parse explicit distro package-name and Flatpak-ref identities and expose exact-match metadata attachment helpers.\n- [ ] Load distro AppStream catalogs into the Arch/Flatpak adapters and add source-specific metadata fallbacks.- [ ] Add categories and useful metadata presentation in the UI.
+- [x] Add a bounded AppStream component parser for descriptions, developer, license, homepage, categories, icon references, and screenshot URLs.
+- [x] Parse explicit distro package-name and complete Flatpak-ref identities.
+- [x] Load bounded plain XML and gzip AppStream catalogs from conventional system and per-user cache locations.
+- [x] Enrich Arch search results and installed Flatpak application items only through exact source identity mappings.
+- [x] Preserve source-native descriptions as fallbacks; AppStream fills missing summaries without overwriting source-provided text.
+- [ ] Present categories, icons, descriptions, and screenshots in the application UI.
+- [ ] Add bounded, user-consented screenshot/icon retrieval with cache and failure handling.
 - [ ] Add installed-library and update views.
 - [ ] Handle duplicates and source conflicts transparently.
+- [ ] Profile metadata indexing memory use and startup responsiveness.
+
+**Exit criteria:** cached AppStream metadata can be loaded without network refresh, bounded against oversized input, and joined to source items only through exact package/ref identities. UI presentation and remote image retrieval are tracked in Phase 6.
+
+## Phase 6 — Qt 6 / Kirigami application
+
+- [x] Create a standalone CXX-Qt 0.10 Rust/QML application crate.
+- [x] Add the initial Kirigami application window, Discover page, source labels, and Rust QObject bridge.
+- [ ] Connect QML search to asynchronous Rust source adapters.
+- [ ] Build reusable software-result cards and application detail pages.
+- [ ] Present source provenance, install scope, categories, licenses, and available screenshots.
+- [ ] Add installed-library and updates navigation.
 - [ ] Add accessibility, keyboard navigation, and localization.
 - [ ] Profile memory use and startup responsiveness.
 
-## Phase 6 — Release readiness
+**Current status:** The shell and bridge are committed. The search action is intentionally a placeholder; no package operation or live source search is triggered by the UI yet. The app crate has not been built on a Qt/Kirigami host.
+
+## Phase 7 — Release readiness
 
 - [ ] Complete security review of privilege and build boundaries.
 - [ ] Test upgrades, interrupted operations, lock contention, and recovery.
