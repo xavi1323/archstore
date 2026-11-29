@@ -107,6 +107,55 @@ pub fn search(query: &str, scope: FlatpakScope) -> io::Result<Vec<FlatpakSearchR
     parse_search_results(&output, scope)
 }
 
+/// Retrieve permission metadata for an installed application without changing it.
+pub fn installed_permissions(scope: FlatpakScope, app_id: &str) -> io::Result<String> {
+    validate_argument(app_id, "application ID")?;
+    let output = run_flatpak(scope, &["info", "--show-permissions", app_id])?;
+    validate_metadata_size(output)
+}
+
+/// Retrieve an application's metadata from a configured remote without installing it.
+/// The returned metadata is declarative input; callers must not treat it as trusted.
+pub fn remote_metadata(
+    scope: FlatpakScope,
+    remote: &str,
+    reference: &str,
+) -> io::Result<String> {
+    validate_argument(remote, "remote name")?;
+    validate_argument(reference, "Flatpak ref")?;
+    let output = run_flatpak(
+        scope,
+        &["remote-info", "--show-metadata", remote, reference],
+    )?;
+    validate_metadata_size(output)
+}
+
+const MAX_METADATA_BYTES: usize = 1024 * 1024;
+
+fn validate_metadata_size(output: String) -> io::Result<String> {
+    if output.len() > MAX_METADATA_BYTES {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Flatpak metadata exceeds the 1 MiB size limit",
+        ));
+    }
+    Ok(output)
+}
+
+fn validate_argument(value: &str, label: &str) -> io::Result<()> {
+    if value.trim().is_empty()
+        || value.starts_with('-')
+        || value.chars().any(char::is_whitespace)
+        || value.chars().any(char::is_control)
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("invalid Flatpak {label}"),
+        ));
+    }
+    Ok(())
+}
+
 fn run_flatpak(scope: FlatpakScope, arguments: &[&str]) -> io::Result<String> {
     let output = Command::new("flatpak")
         .arg(scope.argument())
@@ -296,6 +345,21 @@ mod tests {
     #[test]
     fn rejects_unexpected_output_shape() {
         let error = parse_rows("only-one-column\n", 2).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn rejects_option_like_or_whitespace_arguments() {
+        assert!(validate_argument("--system", "remote name").is_err());
+        assert!(validate_argument("flathub stable", "remote name").is_err());
+        assert!(validate_argument("org.example.App", "application ID").is_ok());
+        assert!(validate_argument("app/org.example.App/x86_64/stable", "Flatpak ref").is_ok());
+    }
+
+    #[test]
+    fn rejects_oversized_permission_metadata() {
+        let output = "x".repeat(MAX_METADATA_BYTES + 1);
+        let error = validate_metadata_size(output).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
     }
 
