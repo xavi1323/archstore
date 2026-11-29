@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+pub mod appimage;
 pub mod arch;
 pub mod aur;
 pub mod catalog;
