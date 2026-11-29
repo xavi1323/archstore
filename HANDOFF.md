@@ -186,10 +186,19 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Research:** Firecrawl retrieved the official Flatpak command reference and Flatpak search documentation. The commands support scoped `remotes`, `list`, and `search` with selected columns. Search uses local AppStream data, which can be stale until Flatpak refreshes it.
 - **Reason:** Start milestone 4 with safe discovery before introducing any system-changing package operations.
 - **Limitations:** Permission metadata inspection and presentation are not implemented. The adapter currently expects tab-delimited output from `--columns`; official docs list the columns but do not guarantee that delimiter across every supported Flatpak version, so verify on target systems before production use. No live Flatpak command was run in this environment.
-- **Verification:** GitHub accepted the sequential commits for the adapter, module export, roadmap, and research notes. The first CI run (`46231716725`) stopped at rustfmt; Clippy and tests were skipped. The exact formatting changes reported by that run have since been applied to `core/src/flatpak.rs` and `core/src/srcinfo.rs`. The replacement CI run is pending. GitHub read-back verification of the changed files is in progress; compilation, Clippy, and unit-test success are not yet claimed.
+- **Verification:** GitHub accepted the sequential commits for the adapter, module export, roadmap, and research notes. The first CI run (`46231716725`) stopped at rustfmt; Clippy and tests were skipped. The exact formatting changes reported by that run have since been applied to `core/src/flatpak.rs` and `core/src/srcinfo.rs`. GitHub Actions run `46231793780` passed formatting, Clippy, and workspace tests for commit `c06339416670e3b426515def6a7dc0dce9302284`. That commit included the initial read-only discovery adapter and formatting corrections. The subsequent permission-metadata additions are newer and require their own CI run.
 
 
 ### 2026-11-29 — Apply Flatpak and SRCINFO CI formatting feedback
 - **Changed:** Reformatted the affected sections of `core/src/flatpak.rs` and the split-package license assertion in `core/src/srcinfo.rs`.
 - **Reason:** GitHub Actions run `46231716725` failed at `cargo fmt --all -- --check`. Its log identified only rustfmt differences; Clippy and tests were skipped. Apply those exact changes before judging compilation or tests.
 - **Verification:** Both file updates were accepted sequentially. A new CI run is pending; no formatting, Clippy, compilation, or unit-test pass is claimed yet.
+
+
+### 2026-11-29 — Add Flatpak permission metadata inspection
+- **Changed:** Extended `core/src/flatpak.rs` with `installed_permissions` and `remote_metadata`; updated `docs/ROADMAP.md` and `docs/RESEARCH.md`.
+- **Details:** Added read-only calls to `flatpak info --show-permissions` for installed apps and `flatpak remote-info --show-metadata` for remote refs. Both validate arguments to prevent option injection, return metadata as inert text, and enforce a 1 MiB output limit. No install, update, remove, or remote mutation operation was added.
+- **Research:** Firecrawl retrieved the official Flatpak command reference confirming the `--show-permissions` and `--show-metadata` options.
+- **Reason:** Provide the source data needed for a future permissions review and explicit install-scope/permission-diff UI.
+- **Limitations:** Metadata is not yet parsed into a normalized permission model or compared against existing permissions. No live Flatpak command was run.
+- **Verification:** GitHub accepted the sequential source and documentation updates. The latest change requires a fresh CI run and final read-back; no test pass is claimed for this addition yet.
