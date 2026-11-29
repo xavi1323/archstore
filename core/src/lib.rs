@@ -9,6 +9,7 @@ pub mod catalog;
 pub mod flatpak;
 pub mod metadata;
 pub mod srcinfo;
+pub mod transaction;
 
 /// A software source supported or planned by ArchStore.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
