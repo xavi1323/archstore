@@ -1,13 +1,17 @@
 [package]
 name = "archstore-core"
 version = "0.1.0"
-description = "Source-aware domain types for ArchStore"
+description = "Source-aware domain types and read-only source adapters for ArchStore"
 edition.workspace = true
 rust-version.workspace = true
 
 [lib]
 name = "archstore_core"
 path = "src/lib.rs"
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
 
 [lints]
 workspace = true
