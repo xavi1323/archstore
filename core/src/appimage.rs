@@ -55,7 +55,7 @@ pub fn discover(directories: &[PathBuf]) -> io::Result<Vec<AppImageRecord>> {
         )?;
     }
 
-    records.sort_by(|left, right| left.name.to_lowercase().cmp(&right.name.to_lowercase()));
+    records.sort_by_key(|record| record.name.to_lowercase());
     records.dedup_by(|left, right| left.path == right.path);
     Ok(records)
 }
