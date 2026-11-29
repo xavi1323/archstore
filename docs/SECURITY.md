@@ -54,7 +54,7 @@ ArchStore cannot guarantee that every package is safe. It must communicate prove
 
 - Do not execute, mount, or extract an AppImage merely to inspect its metadata.
 - Identify candidate files by format signatures and treat all embedded or sidecar metadata as untrusted.
-- Treat AppStream fields, icons, and desktop entries as untrusted input.
+- Treat AppStream fields, icons, screenshot URLs, and desktop entries as untrusted input. Parse XML with strict input/field/count limits; reject DTDs and processing instructions. Do not fetch metadata-provided URLs automatically.
 - Escape metadata before rendering it and follow the Desktop Entry specification when generating launchers.
 - Keep desktop integration user-scoped, explicit, and reversible; never write system-wide entries without a separately reviewed privileged workflow.
 - Launch and file deletion are consequential actions: require explicit user confirmation in the presentation layer before invoking the core operations.
