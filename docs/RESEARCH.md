@@ -18,7 +18,7 @@ This document records primary references that inform the proposed design. It is 
 - [AUR web interface](https://aur.archlinux.org/) — package discovery and package build-file source.
 - [AUR cgit plain-file endpoint](https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=paru-bin) — example of retrieving a PKGBUILD as plain text for inspection.
 - [Arch Wiki: Arch User Repository](https://wiki.archlinux.org/title/Arch_User_Repository) — package acquisition, PKGBUILD review, and build workflow.
-- [Arch Wiki: makepkg](https://wiki.archlinux.org/title/Makepkg) — makepkg usage; running makepkg as root is disallowed.
+- [Arch Wiki: makepkg](https://wiki.archlinux.org/title/Makepkg) — makepkg usage; running makepkg as root is disallowed.\n- [SRCINFO(5)](https://man.archlinux.org/man/SRCINFO.5.en) — formal `.SRCINFO` sections, split-package overrides, multi-value keys, and architecture-specific metadata.
 - AUR packages are build recipes, not official binary repository packages. Their build scripts and sources require review.
 
 ## Flatpak
@@ -51,7 +51,7 @@ This document records primary references that inform the proposed design. It is 
 
 - Initial official-repository search currently invokes `pacman -Ss --color never` without shell interpolation. This is read-only and uses the host's configured repositories, but it is a deliberate CLI bridge, not the planned direct libalpm adapter. It does not synchronize databases.
 - AUR search and exact-name package info use the official RPC v5 endpoints with a bounded HTTP timeout. Info batches are capped at 200 package names and 4,000 encoded URI bytes, below the documented server URI limit.
-- AUR PKGBUILD retrieval uses the fixed official cgit plain-file endpoint, validates package-base names, and caps the response at 1 MiB. The result is returned as text only; ArchStore does not parse it as commands or execute it.
+- AUR build-file retrieval uses the fixed official cgit plain-file endpoint, validates package-base names and relative paths, and caps each response at 1 MiB. The result is returned as text only; ArchStore does not execute it.\n- `core/src/srcinfo.rs` parses `.SRCINFO` as inert metadata, validates required sections and fields, retains unknown keys, and merges split-package overrides without evaluating PKGBUILD shell code. Package-specific build/test dependencies and source/checksum declarations are rejected where the format forbids them.
 - The shared catalog deduplicates only identical `(source, native_id)` identities, preserving same-named packages from separate sources.
 
 ## Revalidation
