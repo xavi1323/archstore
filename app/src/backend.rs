@@ -34,7 +34,10 @@ fn format_items(items: &[SoftwareItem]) -> String {
         .map(|item| {
             let source = item.id.source.to_string();
             let version = item.version.as_deref().unwrap_or("version unavailable");
-            let summary = item\n                .summary\n                .as_deref()\n                .unwrap_or("No description available");
+            let summary = item
+                .summary
+                .as_deref()
+                .unwrap_or("No description available");
             format!(
                 "{}  ·  {}  ·  {}\n{}\n\n",
                 item.name, source, version, summary
