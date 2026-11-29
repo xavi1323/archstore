@@ -354,3 +354,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Updated `docs/ROADMAP.md` to distinguish completed exact-identity matching from the still-pending AppStream catalog loading/source-adapter integration. Updated `docs/RESEARCH.md` with the AppStream catalog specification and Arch `appstreamcli` reference.
 - **Reason:** AppStream component IDs and display names are not sufficient to map records safely to package-manager identities. Catalog package names and full Flatpak refs provide explicit matching keys.
 - **Verification:** GitHub accepted the sequential metadata, roadmap, research, and handoff commits. Files still require read-back and CI. No local compile, test, or real-system catalog integration is claimed. ArchStore does not refresh AppStream metadata or automatically enrich adapter results yet.
+
+
+### 2026-11-29 — Tighten AppStream catalog identifier constraints
+
+- **Changed:** Restricted AppStream catalog `<pkgname>` parsing to the single package association allowed by the catalog format, and tightened Flatpak ref segment validation to reject dot segments and unsafe characters.
+- **Reason:** Avoid accepting ambiguous multiple package mappings or malformed Flatpak refs as trusted exact identities.
+- **Verification:** Correction committed to `core/src/metadata.rs`; GitHub read-back and CI for the latest commit are pending. No tests are claimed yet.
