@@ -84,8 +84,8 @@ Useful references already collected in `docs/RESEARCH.md` include:
 
 ## Change log
 
-### 2026-11-29 — Create project handoff
-- **Changed:** Created `HANDOFF.md`.
+### 2026-11-29 — Create and verify project handoff
+- **Changed:** Created `HANDOFF.md`, then updated its verification note after fetching it back from GitHub.
 - **Details:** Recorded the project purpose, repository workflow, safety requirements, verified foundation, verification caveats, 12 MVP milestones, and immediate next task.
 - **Reason:** Establish a durable continuation document and make change logging mandatory for all future repository modifications.
-- **Verification:** Creation and read-back verification pending.
+- **Verification:** GitHub create succeeded; subsequent fetch returned the expected file content and URL. The final verification-note update is committed; its read-back is the remaining check.
