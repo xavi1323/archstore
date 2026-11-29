@@ -133,71 +133,83 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                 let decoded = event.decode().map_err(|error| format!("invalid AppStream text: {error}"))?;
                 let value = quick_xml::escape::unescape(decoded.as_ref())
                     .map_err(|error| format!("invalid AppStream entity: {error}"))?;
-                let value = value.trim();
-                if value.is_empty() {
-                    continue;
-                }
-                let path = stack.join("/");
-                match path.as_str() {
-                    "component/id" => set_first(&mut component_id, value),
-                    "component/name" => set_first(&mut name, value),
-                    "component/summary" => set_first(&mut summary, value),
-                    "component/developer_name" | "component/developer/name" => {
-                        set_first(&mut developer, value)
+                apply_text_value(
+                    &stack.join("/"),
+                    value.trim(),
+                    icon_type.as_deref(),
+                    url_type.as_deref(),
+                    image_type.as_deref(),
+                    active_screenshot,
+                    &mut component_id,
+                    &mut name,
+                    &mut summary,
+                    &mut description,
+                    &mut developer,
+                    &mut license,
+                    &mut homepage,
+                    &mut categories,
+                    &mut icon_name,
+                    &mut icon_url,
+                    &mut screenshots,
+                );
+            }
+            Ok(Event::CData(event)) => {
+                let value = event.decode().map_err(|error| format!("invalid AppStream CDATA: {error}"))?;
+                apply_text_value(
+                    &stack.join("/"),
+                    value.trim(),
+                    icon_type.as_deref(),
+                    url_type.as_deref(),
+                    image_type.as_deref(),
+                    active_screenshot,
+                    &mut component_id,
+                    &mut name,
+                    &mut summary,
+                    &mut description,
+                    &mut developer,
+                    &mut license,
+                    &mut homepage,
+                    &mut categories,
+                    &mut icon_name,
+                    &mut icon_url,
+                    &mut screenshots,
+                );
+            }
+            Ok(Event::GeneralRef(event)) => {
+                let value = if let Some(character) = event
+                    .resolve_char_ref()
+                    .map_err(|error| format!("invalid AppStream character reference: {error}"))?
+                {
+                    character.to_string()
+                } else {
+                    match event.as_ref() {
+                        "amp" => "&".to_owned(),
+                        "lt" => "<".to_owned(),
+                        "gt" => ">".to_owned(),
+                        "apos" => "'".to_owned(),
+                        "quot" => "\"".to_owned(),
+                        _ => return Err("unknown AppStream XML entity reference".into()),
                     }
-                    "component/project_license" => set_first(&mut license, value),
-                    "component/url" => {
-                        if url_type.as_deref() == Some("homepage")
-                            && homepage.is_none()
-                            && is_safe_https_url(value)
-                        {
-                            homepage = Some(value.to_owned());
-                        }
-                    }
-                    "component/categories/category" => {
-                        if categories.len() < MAX_CATEGORIES && !categories.iter().any(|item| item == value) {
-                            categories.push(value.to_owned());
-                        }
-                    }
-                    "component/icons/icon" => match icon_type.as_deref() {
-                        Some("remote") if is_safe_https_url(value) => icon_url = Some(value.to_owned()),
-                        Some("stock") | Some("cached") => set_first(&mut icon_name, value),
-                        _ => {}
-                    },
-                    "component/screenshots/screenshot/image" => {
-                        if image_type.as_deref().is_none_or(|kind| kind == "source") {
-                            if let Some(index) = active_screenshot {
-                                if screenshots[index].url.is_empty() && is_safe_https_url(value) {
-                                    screenshots[index].url = value.to_owned();
-                                }
-                            }
-                        }
-                    }
-                    "component/screenshots/screenshot/caption" => {
-                        if let Some(index) = active_screenshot {
-                            set_first(&mut screenshots[index].caption, value);
-                        }
-                    }
-                    _ if path.starts_with("component/description/") => {
-                        let separator = usize::from(!description.is_empty());
-                        let remaining = MAX_TEXT_BYTES.saturating_sub(description.len() + separator);
-                        if remaining > 0 {
-                            if separator == 1 {
-                                description.push(' ');
-                            }
-                            let mut end = 0;
-                            for (index, character) in value.char_indices() {
-                                let next = index + character.len_utf8();
-                                if next > remaining {
-                                    break;
-                                }
-                                end = next;
-                            }
-                            description.push_str(&value[..end]);
-                        }
-                    }
-                    _ => {}
-                }
+                };
+                apply_text_value(
+                    &stack.join("/"),
+                    &value,
+                    icon_type.as_deref(),
+                    url_type.as_deref(),
+                    image_type.as_deref(),
+                    active_screenshot,
+                    &mut component_id,
+                    &mut name,
+                    &mut summary,
+                    &mut description,
+                    &mut developer,
+                    &mut license,
+                    &mut homepage,
+                    &mut categories,
+                    &mut icon_name,
+                    &mut icon_url,
+                    &mut screenshots,
+                );
             }
             Ok(Event::End(event)) => {
                 let tag = String::from_utf8_lossy(event.local_name().as_ref()).into_owned();
@@ -242,6 +254,90 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
     })
 }
 
+
+fn apply_text_value(
+    path: &str,
+    value: &str,
+    icon_type: Option<&str>,
+    url_type: Option<&str>,
+    image_type: Option<&str>,
+    active_screenshot: Option<usize>,
+    component_id: &mut Option<String>,
+    name: &mut Option<String>,
+    summary: &mut Option<String>,
+    description: &mut String,
+    developer: &mut Option<String>,
+    license: &mut Option<String>,
+    homepage: &mut Option<String>,
+    categories: &mut Vec<String>,
+    icon_name: &mut Option<String>,
+    icon_url: &mut Option<String>,
+    screenshots: &mut [MetadataScreenshot],
+) {
+    if value.is_empty() {
+        return;
+    }
+    match path {
+        "component/id" => set_first(component_id, value),
+        "component/name" => set_first(name, value),
+        "component/summary" => set_first(summary, value),
+        "component/developer_name" | "component/developer/name" => set_first(developer, value),
+        "component/project_license" => set_first(license, value),
+        "component/url" => {
+            if url_type == Some("homepage") && homepage.is_none() && is_safe_https_url(value) {
+                *homepage = Some(value.to_owned());
+            }
+        }
+        "component/categories/category" => {
+            if categories.len() < MAX_CATEGORIES && !categories.iter().any(|item| item == value) {
+                categories.push(value.to_owned());
+            }
+        }
+        "component/icons/icon" => match icon_type {
+            Some("remote") if is_safe_https_url(value) => *icon_url = Some(value.to_owned()),
+            Some("stock") | Some("cached") => set_first(icon_name, value),
+            _ => {}
+        },
+        "component/screenshots/screenshot/image" => {
+            if image_type.is_none_or(|kind| kind == "source") {
+                if let Some(index) = active_screenshot {
+                    if let Some(screenshot) = screenshots.get_mut(index) {
+                        if screenshot.url.is_empty() && is_safe_https_url(value) {
+                            screenshot.url = value.to_owned();
+                        }
+                    }
+                }
+            }
+        }
+        "component/screenshots/screenshot/caption" => {
+            if let Some(index) = active_screenshot {
+                if let Some(screenshot) = screenshots.get_mut(index) {
+                    set_first(&mut screenshot.caption, value);
+                }
+            }
+        }
+        _ if path.starts_with("component/description/") => {
+            let separator = usize::from(!description.is_empty());
+            let remaining = MAX_TEXT_BYTES.saturating_sub(description.len() + separator);
+            if remaining > 0 {
+                if separator == 1 {
+                    description.push(' ');
+                }
+                let mut end = 0;
+                for (index, character) in value.char_indices() {
+                    let next = index + character.len_utf8();
+                    if next > remaining {
+                        break;
+                    }
+                    end = next;
+                }
+                description.push_str(&value[..end]);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn set_first(target: &mut Option<String>, value: &str) {
     if target.is_none() && value.len() <= MAX_TEXT_BYTES {
         *target = Some(value.to_owned());
@@ -261,7 +357,7 @@ mod tests {
     #[test]
     fn parses_component_metadata_categories_and_screenshots() {
         let xml = r#"<component type="desktop-application">
-          <id>org.example.Editor</id><name>Editor</name><summary>A useful editor</summary>
+          <id>org.example.Editor</id><name>Editor</name><summary>A useful &amp; capable editor</summary>
           <description><p>First paragraph.</p><p>Second paragraph.</p></description>
           <developer_name>Example Team</developer_name><project_license>MIT</project_license>
           <url type="homepage">https://example.org</url>
@@ -272,6 +368,7 @@ mod tests {
         let parsed = parse_appstream_component(xml).unwrap();
         assert_eq!(parsed.component_id, "org.example.Editor");
         assert_eq!(parsed.name, "Editor");
+        assert_eq!(parsed.summary.as_deref(), Some("A useful & capable editor"));
         assert_eq!(parsed.categories, ["Utility", "TextEditor"]);
         assert_eq!(parsed.homepage.as_deref(), Some("https://example.org"));
         assert_eq!(parsed.icon_name.as_deref(), Some("org.example.Editor"));
