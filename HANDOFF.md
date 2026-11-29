@@ -186,4 +186,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Research:** Firecrawl retrieved the official Flatpak command reference and Flatpak search documentation. The commands support scoped `remotes`, `list`, and `search` with selected columns. Search uses local AppStream data, which can be stale until Flatpak refreshes it.
 - **Reason:** Start milestone 4 with safe discovery before introducing any system-changing package operations.
 - **Limitations:** Permission metadata inspection and presentation are not implemented. The adapter currently expects tab-delimited output from `--columns`; official docs list the columns but do not guarantee that delimiter across every supported Flatpak version, so verify on target systems before production use. No live Flatpak command was run in this environment.
-- **Verification:** GitHub accepted the sequential commits for the adapter, module export, roadmap, and research notes. Files still require final read-back. Rust formatting, compilation, Clippy, and unit tests have not yet been verified for this commit. Update this entry after CI and read-back checks.
+- **Verification:** GitHub accepted the sequential commits for the adapter, module export, roadmap, and research notes. The first CI run (`46231716725`) stopped at rustfmt; Clippy and tests were skipped. The exact formatting changes reported by that run have since been applied to `core/src/flatpak.rs` and `core/src/srcinfo.rs`. The replacement CI run is pending. GitHub read-back verification of the changed files is in progress; compilation, Clippy, and unit-test success are not yet claimed.
+
+
+### 2026-11-29 — Apply Flatpak and SRCINFO CI formatting feedback
+- **Changed:** Reformatted the affected sections of `core/src/flatpak.rs` and the split-package license assertion in `core/src/srcinfo.rs`.
+- **Reason:** GitHub Actions run `46231716725` failed at `cargo fmt --all -- --check`. Its log identified only rustfmt differences; Clippy and tests were skipped. Apply those exact changes before judging compilation or tests.
+- **Verification:** Both file updates were accepted sequentially. A new CI run is pending; no formatting, Clippy, compilation, or unit-test pass is claimed yet.
