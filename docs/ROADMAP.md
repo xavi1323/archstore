@@ -58,7 +58,7 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 ## Phase 5 — Unified experience
 
 - [x] Add a source-aware catalog merge that preserves same-named packages from different sources.
-- [x] Add a bounded AppStream metadata model/parser for descriptions, developer, license, homepage, categories, icon references, and screenshot URLs.\n- [ ] Connect AppStream records to Arch/Flatpak package identities and add source-specific metadata fallbacks.\n- [ ] Add categories and useful metadata presentation in the UI.
+- [x] Add a bounded AppStream metadata model/parser for descriptions, developer, license, homepage, categories, icon references, and screenshot URLs.- [x] Parse explicit distro package-name and Flatpak-ref identities and expose exact-match metadata attachment helpers.\n- [ ] Load distro AppStream catalogs into the Arch/Flatpak adapters and add source-specific metadata fallbacks.- [ ] Add categories and useful metadata presentation in the UI.
 - [ ] Add installed-library and update views.
 - [ ] Handle duplicates and source conflicts transparently.
 - [ ] Add accessibility, keyboard navigation, and localization.
