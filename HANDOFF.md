@@ -61,7 +61,7 @@ The working estimate is 12 major milestones. These are planning milestones, not 
 - [~] 1. Official Arch repository integration — initial read-only search works through pacman CLI; direct libalpm and installed-package metadata remain.
 - [x] 2. Unified software catalog — source-aware merge and deduplication primitive implemented; UI integration remains.
 [~] 3. AUR integration — read-only search and package-info lookup implemented; PKGBUILD review and unprivileged build preparation remain.
-- [ ] 4. Flatpak integration — inspect remotes, search, install, update, and remove.
+- [~] 4. Flatpak integration — read-only remotes, installed refs, and scoped search are implemented; permission review, UI, real-installation validation, and all mutation workflows remain.
 - [ ] 5. AppImage integration — discover, register, launch, and remove AppImages.
 - [ ] 6. Metadata and screenshots — descriptions, icons, screenshots, categories, and source details.
 - [ ] 7. Qt 6 / Kirigami interface — implement the native KDE application.
@@ -178,3 +178,12 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Updated the split-package parser test in `core/src/srcinfo.rs` to expect the base `license` value plus the package-specific extension.
 - **Reason:** CI confirmed formatting and Clippy pass, then exposed a test expectation error: Arch's SRCINFO rules extend multi-value fields such as `license`; the parser behavior was correct.
 - **Verification:** The test correction is committed. A fresh CI run is pending; no full test pass is claimed yet.
+
+
+### 2026-11-29 — Add initial read-only Flatpak adapter
+- **Changed:** Added `core/src/flatpak.rs`; exported it from `core/src/lib.rs`; updated `docs/ROADMAP.md` and `docs/RESEARCH.md`.
+- **Details:** Added typed Flatpak scope, remote, installed-ref, and search-result models. The adapter invokes the Flatpak CLI directly (no shell) for user/system remote enumeration, installed application/runtime listing, and scoped search. It parses the selected `--columns` output conservatively, rejects unexpected row widths, rejects empty search terms, preserves app/runtime IDs and scope, and has parser/input-validation unit tests. No install, update, remove, remote mutation, or metadata-refresh command is exposed.
+- **Research:** Firecrawl retrieved the official Flatpak command reference and Flatpak search documentation. The commands support scoped `remotes`, `list`, and `search` with selected columns. Search uses local AppStream data, which can be stale until Flatpak refreshes it.
+- **Reason:** Start milestone 4 with safe discovery before introducing any system-changing package operations.
+- **Limitations:** Permission metadata inspection and presentation are not implemented. The adapter currently expects tab-delimited output from `--columns`; official docs list the columns but do not guarantee that delimiter across every supported Flatpak version, so verify on target systems before production use. No live Flatpak command was run in this environment.
+- **Verification:** GitHub accepted the sequential commits for the adapter, module export, roadmap, and research notes. Files still require final read-back. Rust formatting, compilation, Clippy, and unit tests have not yet been verified for this commit. Update this entry after CI and read-back checks.
