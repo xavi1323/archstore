@@ -31,6 +31,10 @@ This document records primary references that inform the proposed design. It is 
 ## AppImage
 
 - [AppImage documentation](https://docs.appimage.org/) — format and integration guidance.
+- [AppImage specification](https://docs.appimage.org/reference/specification.html) — current Type 2 specification; format signature is `AI\\x02` at byte offset 8.
+- [AppImage desktop integration](https://docs.appimage.org/reference/desktop-integration.html) — desktop-entry metadata and AppImage-specific keys.
+- [Running AppImages](https://docs.appimage.org/user-guide/run-appimages.html) — execution, mounting, and extraction behavior; the documented self-mount/extract switches invoke the AppImage runtime.
+- [Desktop Entry Specification: Exec key](https://specifications.freedesktop.org/desktop-entry/latest-single/#exec-variables) — argument quoting, reserved characters, and literal percent escaping.
 - [AppStream metadata in AppImages](https://docs.appimage.org/packaging-guide/optional/appstream.html) — optional metadata that can improve software-center discovery.
 
 ## KDE and Qt
@@ -58,6 +62,12 @@ This document records primary references that inform the proposed design. It is 
 - The shared catalog deduplicates only identical `(source, native_id)` identities, preserving same-named packages from separate sources.
 - `core/src/flatpak.rs` adds read-only CLI discovery: configured remotes (`flatpak remotes`), installed refs (`flatpak list`), and searches (`flatpak search`), each explicitly scoped with `--user` or `--system`. It does not refresh AppStream data or perform package mutations. The parser currently expects tab-delimited output from the selected `--columns`; verify this behavior across supported Flatpak versions before relying on it in production.
 - Flatpak search reads the local AppStream catalog; results can be stale. The adapter also retrieves installed-app permission metadata with `flatpak info --show-permissions` and remote application metadata with `flatpak remote-info --show-metadata`. The metadata is returned as inert text, with argument validation and a 1 MiB output cap; permission-diff UI and transaction previews remain unimplemented.
+
+## AppImage implementation notes (2026-11-29)
+
+- `core/src/appimage.rs` adds local AppImage discovery by reading only the first 11 bytes and checking the ELF magic plus the AppImage `AI\\x01` / `AI\\x02` signature at offset 8. Directory traversal is bounded (depth 4, 10,000 regular files) and does not follow symlinks. The format does not require a filename extension. Type 2 requires the magic; Type 1's spec says it should contain it, so nonconforming/older Type 1 images may not be identified.
+- AppImage discovery does not execute, mount, or extract candidate files. The official user guide documents `--appimage-mount` and `--appimage-extract` as runtime options, so invoking them would execute untrusted code; embedded AppStream extraction remains deferred until a non-executing inspection method is validated.
+- The adapter provides explicit launch (direct `Command`, no shell or privilege elevation), user-level desktop registration/unregistration under a supplied XDG data home, and AppImage file removal. Callers must obtain confirmation before launch or deletion. Registration does not move the file or alter system-wide desktop directories; desktop entry Exec arguments follow the FreeDesktop quoting rules. Publisher identity is not verified.
 
 ## Revalidation
 
