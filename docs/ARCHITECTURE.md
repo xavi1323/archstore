@@ -111,3 +111,12 @@ The UI and ordinary discovery work should run without elevated privileges. Privi
 - How to sandbox AUR build environments across supported Arch-based distributions.
 - Which metadata providers are reliable, permissively licensed, and sustainable.
 - How to represent source conflicts and duplicate applications without misleading users.
+
+
+## Implemented metadata and UI boundaries
+
+- `core/src/metadata.rs` parses individual AppStream components and complete catalog XML streams. It can read plain XML and gzip-compressed catalog files with per-file, combined-size, component-count, file-count, and directory-traversal limits.
+- Catalog discovery checks conventional system AppStream cache directories and system/per-user Flatpak AppStream cache roots. It does not refresh metadata or contact repositories.
+- Arch package enrichment requires an exact `<pkgname>` mapping and an Arch source identity. Installed Flatpak application enrichment requires an exact complete `app/ID/architecture/branch` bundle ref. Ambiguous mappings are not selected.
+- The Arch search adapter preserves pacman's description and uses AppStream only as a missing-field enrichment source. The installed Flatpak item adapter preserves Flatpak descriptions and uses exact-ref AppStream enrichment as a fallback.
+- The standalone `app/` crate uses CXX-Qt 0.10 to expose a Rust QObject to QML and a Kirigami Discover shell. It is intentionally outside the default Cargo workspace so core CI does not require Qt/Kirigami system packages. Its QML search action is currently a placeholder, not a package search or transaction.
