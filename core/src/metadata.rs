@@ -128,12 +128,7 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                 }
                 stack.push(tag);
             }
-            Ok(Event::Empty(event)) => {
-                let tag = event.local_name();
-                if tag.as_ref() == b"category" && stack.last().is_some_and(|value| value == "categories") {
-                    // Empty category nodes are ignored; categories require text.
-                }
-            }
+            Ok(Event::Empty(_)) => {}
             Ok(Event::Text(event)) => {
                 let decoded = event.decode().map_err(|error| format!("invalid AppStream text: {error}"))?;
                 let value = quick_xml::escape::unescape(decoded.as_ref())
