@@ -458,3 +458,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Reason:** Begin transaction planning without exposing unsafe package-manager execution or implying dependencies/conflicts have been resolved.
 - **Limitations:** This is a preview data scaffold, not an executable transaction. Dependency resolution, full-upgrade semantics for official Arch operations, package-manager lock handling, privilege boundaries, conflict/signature/disk-space checks, confirmation UI, recovery, and execution remain unimplemented. The Qt UI's live adapter search/detail wiring in Step 7 also remains incomplete.
 - **Verification:** GitHub writes accepted. Read-back and CI verification pending; no build/test pass is claimed for this addition.
+
+
+### 2026-11-29 — Wire Discover search to read-only adapters (Step 7)
+- **Changed:** Updated `app/src/backend.rs` to query cached official Arch search, AUR RPC, and Flatpak searches in both user and system scope; normalized and deduplicated results through the shared catalog. Added a results QString property. Updated `app/qml/Main.qml` to render result text and partial-source status in the Discover page.
+- **Reason:** Move the Kirigami shell from placeholder search toward a working unified catalog experience.
+- **Safety/limitations:** This search is synchronous and can temporarily block the GUI thread, especially on network latency. AUR RPC is timeout-bounded by its core adapter; Flatpak searches do not refresh remote metadata. Official Arch search does not synchronize databases. AppImage discovery, asynchronous search/threading, source filters, richer result cards, and details/screenshots are not yet integrated. Flatpak refs are currently constructed from the returned app ID, host architecture, and branch; this is provisional identity normalization and requires validation against actual Flatpak output.
+- **Verification:** GitHub write accepted; read-back and CI pending. No Qt build or GUI runtime test claimed.
