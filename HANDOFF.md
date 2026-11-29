@@ -284,3 +284,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Reason:** Close the path-change tracking portion of milestone 5 and establish a reusable, source-neutral metadata foundation for milestone 6 without compromising the AppImage inspection boundary.
 - **Limitations:** AppImage embedded metadata extraction is not implemented; snapshot persistence is not implemented; no real KDE desktop integration test was possible. Metadata is not yet joined to Arch/Flatpak/AUR results by source-native identity, and screenshots are represented as HTTPS URLs only (not downloaded or cached). AppStream metadata does not establish publisher identity.
 - **Verification:** GitHub accepted the sequential source and documentation commits. Rust formatting, Clippy, and workspace tests for these latest changes are pending CI. The changed files must be fetched back after the final handoff update; no compilation or test pass is claimed until the workflow completes.
+
+
+### 2026-11-29 — Preserve AppStream XML text and apply CI formatting
+- **Changed:** Refined `core/src/metadata.rs` to accumulate text fragments across XML entity references, decode the five predefined XML entities and numeric character references, accept CDATA, reject unknown named entities, and preserve whitespace around entity-separated text. Applied rustfmt corrections to `core/src/appimage.rs` and `core/src/metadata.rs`.
+- **Reason:** Ensure AppStream values such as names and summaries containing ampersands are not truncated, and resolve the exact formatting differences reported by CI.
+- **Verification:** CI run `46234420430` failed only at `cargo fmt --all -- --check`; Clippy and tests were skipped. The formatting corrections are committed. Replacement runs for the AppImage and metadata source commits are in progress; no compile, Clippy, or test pass is claimed yet.
