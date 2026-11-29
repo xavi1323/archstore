@@ -427,7 +427,7 @@ mod tests {
 
     #[test]
     fn percent_and_exec_metacharacters_are_escaped() {
-        let escaped = escape_exec_argument("/tmp/A $B%20\`\".AppImage");
+        let escaped = escape_exec_argument(r#"/tmp/A $B%20`".AppImage"#);
         assert!(escaped.starts_with('"') && escaped.ends_with('"'));
         assert!(escaped.contains("\\$"));
         assert!(escaped.contains("%%"));
