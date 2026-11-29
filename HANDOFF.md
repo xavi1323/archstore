@@ -256,3 +256,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Reworked `escape_exec_argument` in `core/src/appimage.rs` to encode backslash, quote, backtick, dollar, and percent characters according to the Desktop Entry string/Exec parsing layers; expanded the regression test to include a backslash.
 - **Reason:** Reviewing the current FreeDesktop specification showed that quoted Exec arguments are processed after generic desktop-string escaping; literal backslashes and Exec metacharacters require preserving both layers. The original simpler escaping was insufficient.
 - **Verification:** Source update committed. CI for this latest escaping change is pending; do not claim it passes until the run completes.
+
+
+### 2026-11-29 — Correct AppImage Exec escaping implementation after CI parse failure
+- **Changed:** Replaced the malformed generated match arm in `escape_exec_argument` with a complete character-by-character implementation in `core/src/appimage.rs`.
+- **Reason:** CI run `46233025844` stopped at parsing because the previous generated edit accidentally split the dollar-sign match arm. Formatting, Clippy, and tests were skipped.
+- **Verification:** The function was rewritten and fetched back for source inspection. A new CI run is pending; no validation pass is claimed.
