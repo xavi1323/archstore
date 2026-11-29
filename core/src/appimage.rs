@@ -68,9 +68,10 @@ pub fn reconcile(previous: &[AppImageRecord], current: &[AppImageRecord]) -> Vec
     let mut changes = Vec::new();
 
     for old in previous {
-        let identity_match = current.iter().enumerate().find(|(index, candidate)| {
-            !consumed[*index] && candidate.identity == old.identity
-        });
+        let identity_match = current
+            .iter()
+            .enumerate()
+            .find(|(index, candidate)| !consumed[*index] && candidate.identity == old.identity);
         if let Some((index, candidate)) = identity_match {
             consumed[index] = true;
             if candidate.path != old.path {
@@ -92,9 +93,10 @@ pub fn reconcile(previous: &[AppImageRecord], current: &[AppImageRecord]) -> Vec
             continue;
         }
 
-        let path_match = current.iter().enumerate().find(|(index, candidate)| {
-            !consumed[*index] && candidate.path == old.path
-        });
+        let path_match = current
+            .iter()
+            .enumerate()
+            .find(|(index, candidate)| !consumed[*index] && candidate.path == old.path);
         if let Some((index, candidate)) = path_match {
             consumed[index] = true;
             changes.push(AppImageChange::Modified {
@@ -536,7 +538,10 @@ mod tests {
         let new_path = directory.join("Renamed.AppImage");
         fs::rename(&old_path, &new_path).unwrap();
         let current = inspect_file(&new_path).unwrap().unwrap();
-        let changes = reconcile(std::slice::from_ref(&previous), std::slice::from_ref(&current));
+        let changes = reconcile(
+            std::slice::from_ref(&previous),
+            std::slice::from_ref(&current),
+        );
         assert!(matches!(changes.as_slice(), [AppImageChange::Moved { .. }]));
 
         let removed = reconcile(std::slice::from_ref(&current), &[]);
