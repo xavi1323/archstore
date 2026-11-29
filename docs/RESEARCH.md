@@ -80,3 +80,22 @@ Before implementing an adapter, verify the current upstream API, supported outpu
 - [Arch appstreamcli manual](https://man.archlinux.org/man/appstreamcli.1.en) documents a local component index matched to distribution package names, plus read-only `get` and `dump` operations. Refresh commands are separate and require root; ArchStore must not invoke them as part of ordinary discovery.
 - `core/src/metadata.rs` now retains bounded, validated `<pkgname>` values and exact `<bundle type="flatpak">` refs. `matches_arch_package`, `matches_flatpak_ref`, and the corresponding attach helpers require exact native IDs and correct source kinds. AUR items are deliberately not treated as Arch repository package matches.
 - This is identity-matching support, not a complete catalog ingestion path. ArchStore does not yet load the system AppStream catalog into its adapters, refresh metadata, or enrich Flatpak search results automatically. Do not imply those integrations are complete.
+
+
+## AppStream catalog loading and Qt 6 / Kirigami (2026-11-29)
+
+- [AppStream catalog metadata specification](https://www.freedesktop.org/software/appstream/docs/chap-CatalogData.html) — distribution catalogs associate components with package names using `<pkgname>` and declare Flatpak refs through `<bundle type="flatpak">`. Component IDs and display names alone are not package-manager identities.
+- [appstreamcli manual](https://www.freedesktop.org/software/appstream/docs/re01.html) — the local component index is generated from distributor-provided AppStream XML/DEP-11 data; `get` and `dump` are read operations. `refresh`/ `refresh-cache` are distinct root operations and are not called by ArchStore.
+- [Flatpak command reference](https://docs.flatpak.org/en/latest/flatpak-command-reference.html) — Flatpak maintains system-wide and per-user installation data; ArchStore reads local cached AppStream catalogs instead of invoking refresh commands during discovery.
+- [CXX-Qt 0.10 getting started](https://github.com/KDAB/cxx-qt/blob/main/book/src/getting-started/4-cargo-executable.md) — official Cargo-only build pattern for a Rust executable that embeds a QML module and exposes Rust QObjects.
+- [CXX-Qt 0.10 crate](https://docs.rs/cxx-qt/0.10.0/cxx_qt/) and [cxx-qt-build 0.10](https://docs.rs/cxx-qt-build/0.10.0/cxx_qt_build/) — current binding and build-helper API references.
+- [KDE Kirigami](https://develop.kde.org/frameworks/kirigami/) — adaptive Qt Quick framework used by the initial ArchStore window.
+
+### Implemented metadata behavior
+
+- `MetadataCatalog` parses multi-component catalog XML streams and indexes exact package/ref identities. Plain XML and gzip catalogs are supported.
+- Catalog file size is capped at 32 MiB per compressed or plain file; decompressed files are also capped at 32 MiB; combined decompressed input is capped at 128 MiB. Discovery is bounded to 256 files, 10,000 directory entries, and depth 5. Parsed components are capped at 20,000.
+- Conventional cache roots include `/var/cache/swcatalog/xml`, `/usr/share/swcatalog/xml`, `/var/lib/flatpak/appstream`, and the per-user Flatpak AppStream cache under XDG data home or `~/.local/share`.
+- The loader performs no metadata refresh, network request, or remote URL download. Ambiguous package/ref mappings are ignored rather than guessed.
+- `arch::search_with_metadata` enriches official Arch results only; AUR is not silently joined to official package metadata. `flatpak::installed_items_with_metadata` creates source-aware installed app items and matches their complete Flatpak refs. Existing package-manager descriptions take precedence.
+- Step 6 does not include safe embedded AppImage metadata extraction; executing or mounting an AppImage remains prohibited for inspection.
