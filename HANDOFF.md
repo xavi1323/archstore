@@ -308,3 +308,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Replaced nested linear searches in `core/src/appimage.rs` with hash maps keyed by device/inode identity and canonical path.
 - **Reason:** Discovery is capped at 10,000 files; a quadratic reconciliation pass could otherwise require roughly 100 million comparisons at the cap. The indexed implementation is expected linear time.
 - **Verification:** Source committed; CI run for this change is pending. No new test or lint pass is claimed yet.
+
+
+### 2026-11-29 — Scope the AppStream parser accumulator lint exception
+- **Changed:** Added a narrowly scoped, documented `clippy::too_many_arguments` allowance to the AppStream text-routing helper in `core/src/metadata.rs`.
+- **Reason:** CI run `46234630665` passed formatting and compilation but Clippy flagged the parser helper's explicit accumulator parameters. These parameters represent the bounded parse operation's distinct output fields; the exception is limited to that helper.
+- **Verification:** The lint adjustment is committed. A fresh CI run is pending; unit tests have not yet run on the current code.
