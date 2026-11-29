@@ -27,7 +27,7 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 - [x] Implement read-only AUR RPC v5 search.
 - [x] Implement AUR package details lookup.
 - [ ] Detect available AUR helpers and report missing dependencies clearly.
-- [~] Add read-only PKGBUILD text retrieval (review UI and related files remain).
+- [x] Add read-only AUR build-file retrieval and defensive `.SRCINFO` parsing (review UI remains).
 - [ ] Design an unprivileged build workflow.
 - [ ] Show build output and preserve failure diagnostics.
 - [ ] Test malicious or malformed build metadata handling.
