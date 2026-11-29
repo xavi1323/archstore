@@ -138,3 +138,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Details:** Supports safe relative paths such as `PKGBUILD`, `.SRCINFO`, and nested files. Rejects absolute paths, empty/dot/dot-dot segments, query injection, whitespace, and overlong paths. Keeps the fixed official cgit host and 1 MiB response cap.
 - **Reason:** Allow future review UI to inspect package build metadata and companion files without cloning repositories or executing untrusted content.
 - **Verification:** GitHub accepted the source and documentation commits. Formatting, Clippy, tests, and final read-back for this addition are pending CI.
+
+
+### 2026-11-29 — Bound AUR RPC info request URI size
+- **Changed:** Updated `core/src/aur.rs` to validate each requested package name and reject encoded AUR info request URLs over 4,000 bytes, in addition to the 200-name batch cap. Added a regression test for long package-name batches. Updated `docs/RESEARCH.md` with the URI bound.
+- **Reason:** The AUR RPC documentation describes a server URI limit; a package-count cap alone cannot guarantee a batch of unusually long names stays below it.
+- **Verification:** GitHub accepted the source and research commits. CI is pending; no pass is claimed for this change yet.
