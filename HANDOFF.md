@@ -173,3 +173,8 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Reformatted the multi-value key list and remaining error/test assertions in `core/src/srcinfo.rs`.
 - **Reason:** A subsequent CI run showed the previous formatting pass had missed three exact rustfmt differences. The affected run stopped at formatting, so Clippy and tests did not run.
 - **Verification:** The correction is committed. A new GitHub Actions run is pending; compilation and tests remain unverified.
+
+### 2026-11-29 — Correct SRCINFO multi-value license expectation
+- **Changed:** Updated the split-package parser test in `core/src/srcinfo.rs` to expect the base `license` value plus the package-specific extension.
+- **Reason:** CI confirmed formatting and Clippy pass, then exposed a test expectation error: Arch's SRCINFO rules extend multi-value fields such as `license`; the parser behavior was correct.
+- **Verification:** The test correction is committed. A fresh CI run is pending; no full test pass is claimed yet.
