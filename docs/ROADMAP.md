@@ -24,7 +24,7 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 
 ## Phase 2 — AUR support
 
-- [x] Implement read-only AUR RPC v5 search.\n- [ ] Implement AUR package details lookup.
+- [x] Implement read-only AUR RPC v5 search.\n- [x] Implement AUR package details lookup.
 - [ ] Detect available AUR helpers and report missing dependencies clearly.
 - [ ] Display PKGBUILD and related files before building.
 - [ ] Design an unprivileged build workflow.
