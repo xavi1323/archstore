@@ -400,3 +400,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Applied the exact formatting changes reported by GitHub Actions in `core/src/metadata.rs`.
 - **Reason:** CI run `46238124620` stopped at `cargo fmt --check`; Clippy and tests were skipped. This commit only applies the reported formatting corrections.
 - **Verification:** The formatting correction is committed. A new CI run is required before claiming compilation, lint, or test success.
+
+
+### 2026-11-29 — Correct import ordering and parser formatting
+
+- **Changed:** Applied the remaining rustfmt-reported import ordering and line wrapping in `core/src/arch.rs`, `core/src/flatpak.rs`, and `core/src/metadata.rs`; removed an unused XML event binding.
+- **Reason:** CI run `46238201579` stopped at formatting. These changes address the exact reported differences and the unused binding before Clippy runs.
+- **Verification:** Corrections committed sequentially. A new CI run must pass before compilation and tests can be claimed.
