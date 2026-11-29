@@ -9,7 +9,7 @@
 use std::io;
 use std::process::Command;
 
-use crate::{InstalledState, InstallScope, SoftwareId, SoftwareItem, SoftwareSource};
+use crate::{InstallScope, InstalledState, SoftwareId, SoftwareItem, SoftwareSource};
 
 /// One parsed result from `pacman -Ss`.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -100,9 +100,7 @@ mod tests {
 
     #[test]
     fn parses_repository_package_version_and_description() {
-        let parsed = parse_search_output(
-            "extra/firefox 130.0-1\n    Fast, private web browser\n",
-        );
+        let parsed = parse_search_output("extra/firefox 130.0-1\n    Fast, private web browser\n");
         assert_eq!(parsed.len(), 1);
         assert_eq!(parsed[0].repository, "extra");
         assert_eq!(parsed[0].item.name, "firefox");
