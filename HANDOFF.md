@@ -421,3 +421,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Replaced unbounded `fs::read` for AppStream catalog files with file-size preflight plus a bounded `Read::take` read, retaining the existing compressed and decompressed size caps.
 - **Reason:** A post-read size check alone would still allow a very large local file to allocate excessive memory before rejection. The reader now enforces the cap during the read itself.
 - **Verification:** Source change committed. CI for the catalog loader is still running on the preceding commit; this change needs its own formatting, Clippy, and test run.
+
+
+### 2026-11-29 — Format bounded catalog file metadata handling
+
+- **Changed:** Applied the final rustfmt line-wrap correction to the file metadata error mapping in `core/src/metadata.rs`.
+- **Reason:** CI runs `46238374086` and `46238382368` both stopped at one formatting-only difference; Clippy and tests were skipped for those commits.
+- **Verification:** Formatting correction committed. A fresh CI run is required for the bounded-read implementation.
