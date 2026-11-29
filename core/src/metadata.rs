@@ -5,9 +5,9 @@
 //! verification. Embedded AppImage metadata is not read until a safe image
 //! inspection backend is available.
 
+use quick_xml::Writer;
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
-use quick_xml::Writer;
 use std::collections::HashMap;
 use std::fs;
 use std::io::{Read, Take};
@@ -102,7 +102,6 @@ impl SoftwareMetadata {
     }
 }
 
-
 const MAX_CATALOG_BYTES: usize = 32 * 1024 * 1024;
 const MAX_CATALOG_FILES: usize = 256;
 const MAX_CATALOG_COMPONENTS: usize = 20_000;
@@ -138,36 +137,45 @@ impl MetadataCatalog {
                 .map_err(|error| format!("invalid AppStream catalog XML: {error}"))?;
             match &event {
                 Event::DocType(_) | Event::PI(_) => {
-                    return Err("AppStream catalog DTDs and processing instructions are rejected".into());
+                    return Err(
+                        "AppStream catalog DTDs and processing instructions are rejected".into(),
+                    );
                 }
                 Event::Start(start)
                     if writer.is_none() && start.local_name().as_ref() == b"component" =>
                 {
                     writer = Some(Writer::new(Vec::new()));
                     component_depth = 1;
-                    writer.as_mut().expect("writer was just created")
+                    writer
+                        .as_mut()
+                        .expect("writer was just created")
                         .write_event(event.into_owned())
                         .map_err(|error| format!("invalid AppStream component: {error}"))?;
                 }
                 Event::Start(_) if writer.is_some() => {
                     component_depth += 1;
-                    writer.as_mut().expect("active component writer")
+                    writer
+                        .as_mut()
+                        .expect("active component writer")
                         .write_event(event.into_owned())
                         .map_err(|error| format!("invalid AppStream component: {error}"))?;
                 }
-                Event::End(end) if writer.is_some() => {
+                Event::End(_) if writer.is_some() => {
                     writer.as_mut().expect("active component writer")
                         .write_event(event.into_owned())
                         .map_err(|error| format!("invalid AppStream component: {error}"))?;
                     component_depth = component_depth.saturating_sub(1);
                     if component_depth == 0 {
                         let bytes = writer.take().expect("active component writer").into_inner();
-                        let component = String::from_utf8(bytes)
-                            .map_err(|error| format!("AppStream component is not UTF-8: {error}"))?;
+                        let component = String::from_utf8(bytes).map_err(|error| {
+                            format!("AppStream component is not UTF-8: {error}")
+                        })?;
                         let metadata = parse_appstream_component(&component)?;
                         catalog.push(metadata);
                         if catalog.components.len() > MAX_CATALOG_COMPONENTS {
-                            return Err("AppStream catalog exceeds the 20,000 component limit".into());
+                            return Err(
+                                "AppStream catalog exceeds the 20,000 component limit".into(),
+                            );
                         }
                     }
                 }
@@ -196,18 +204,27 @@ impl MetadataCatalog {
         let mut total_bytes = 0_usize;
 
         for path in paths {
-            let compressed = fs::read(path)
-                .map_err(|error| format!("cannot read AppStream catalog {}: {error}", path.display()))?;
+            let compressed = fs::read(path).map_err(|error| {
+                format!("cannot read AppStream catalog {}: {error}", path.display())
+            })?;
             if compressed.len() > MAX_CATALOG_BYTES {
-                return Err(format!("AppStream catalog {} exceeds the 32 MiB file limit", path.display()));
+                return Err(format!(
+                    "AppStream catalog {} exceeds the 32 MiB file limit",
+                    path.display()
+                ));
             }
             let is_gzip = path.extension().is_some_and(|extension| extension == "gz");
             let bytes = if is_gzip {
                 let decoder = GzDecoder::new(compressed.as_slice());
-                let mut bounded: Take<GzDecoder<&[u8]>> = decoder.take((MAX_CATALOG_BYTES + 1) as u64);
+                let mut bounded: Take<GzDecoder<&[u8]>> =
+                    decoder.take((MAX_CATALOG_BYTES + 1) as u64);
                 let mut output = Vec::new();
-                bounded.read_to_end(&mut output)
-                    .map_err(|error| format!("cannot decompress AppStream catalog {}: {error}", path.display()))?;
+                bounded.read_to_end(&mut output).map_err(|error| {
+                    format!(
+                        "cannot decompress AppStream catalog {}: {error}",
+                        path.display()
+                    )
+                })?;
                 output
             } else {
                 compressed
