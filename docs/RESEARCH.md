@@ -35,7 +35,10 @@ This document records primary references that inform the proposed design. It is 
 - [AppImage desktop integration](https://docs.appimage.org/reference/desktop-integration.html) — desktop-entry metadata and AppImage-specific keys.
 - [Running AppImages](https://docs.appimage.org/user-guide/run-appimages.html) — execution, mounting, and extraction behavior; the documented self-mount/extract switches invoke the AppImage runtime.
 - [Desktop Entry Specification: Exec key](https://specifications.freedesktop.org/desktop-entry/latest-single/#exec-variables) — argument quoting, reserved characters, and literal percent escaping.
-- [AppStream metadata in AppImages](https://docs.appimage.org/packaging-guide/optional/appstream.html) — optional metadata that can improve software-center discovery. The AppImage specification recommends `usr/share/metainfo/$ID.appdata.xml` for embedded component metadata.- [AppImage specification draft](https://github.com/AppImage/AppImageSpec/blob/master/draft.md) — AppStream metadata path and optional metadata conventions.- [AppStream upstream metadata specification](https://www.freedesktop.org/software/appstream/docs/chap-Metadata.html) — component identity, descriptions, icons, categories, and screenshot structure.- [quick-xml Rust documentation](https://docs.rs/quick-xml/latest/quick_xml/) — bounded pull-based XML event parsing.
+- [AppStream metadata in AppImages](https://docs.appimage.org/packaging-guide/optional/appstream.html) — optional metadata that can improve software-center discovery. The AppImage specification recommends `usr/share/metainfo/$ID.appdata.xml` for embedded component metadata.
+- [AppImage specification draft](https://github.com/AppImage/AppImageSpec/blob/master/draft.md) — AppStream metadata path and optional metadata conventions.
+- [AppStream upstream metadata specification](https://www.freedesktop.org/software/appstream/docs/chap-Metadata.html) — component identity, descriptions, icons, categories, and screenshot structure.
+- [quick-xml Rust documentation](https://docs.rs/quick-xml/latest/quick_xml/) — bounded pull-based XML event parsing.
 
 ## KDE and Qt
 
