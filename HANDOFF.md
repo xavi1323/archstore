@@ -407,3 +407,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Applied the remaining rustfmt-reported import ordering and line wrapping in `core/src/arch.rs`, `core/src/flatpak.rs`, and `core/src/metadata.rs`; removed an unused XML event binding.
 - **Reason:** CI run `46238201579` stopped at formatting. These changes address the exact reported differences and the unused binding before Clippy runs.
 - **Verification:** Corrections committed sequentially. A new CI run must pass before compilation and tests can be claimed.
+
+
+### 2026-11-29 — Finish catalog event-writer formatting
+
+- **Changed:** Corrected the remaining repeated writer-chain wrapping and one trailing-comma difference in `core/src/metadata.rs` reported by CI.
+- **Reason:** CI run `46238262935` passed earlier stages only as far as formatting and found three remaining formatting differences; Clippy and tests were skipped.
+- **Verification:** Formatting-only correction committed. Await a new run for the current source.
