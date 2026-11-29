@@ -45,13 +45,13 @@ The following foundation was previously committed to `main` and verified by fetc
 - `.gitignore` — repository ignore rules.
 - `Cargo.toml` — Rust workspace configuration; workspace member `core`, edition 2024, Rust version 1.85, unsafe code forbidden, Clippy warnings enabled.
 - `core/Cargo.toml` — core crate manifest.
-- `core/src/lib.rs` — shared domain types and public source adapter modules.
+- `core/src/lib.rs` — shared domain types, optional normalized metadata on `SoftwareItem`, and public source adapter modules.\n- `core/src/metadata.rs` — bounded AppStream XML parser for component identity, descriptions, developer, license, HTTPS homepage/icon/screenshot references, and categories; no automatic URL fetching.
 - `core/src/arch.rs` — read-only official repository search via `pacman -Ss --color never`; parser tests included. This is a safe CLI bridge, not direct libalpm yet.
 - `core/src/aur.rs` — timeout-bounded AUR RPC v5 search client and normalized AUR records; no PKGBUILD download or execution.
 - `core/src/catalog.rs` — deterministic unified catalog merge with source-aware deduplication; tests preserve same-named items from different sources.
 - `core/src/srcinfo.rs` — defensive, read-only `.SRCINFO` parser with required-section validation, split-package metadata merging, multi-value extension/unset behavior, and unknown-key retention; no PKGBUILD execution.
-- `core/src/appimage.rs` — bounded signature-based local discovery, explicit launch, reversible user-level desktop registration/unregistration, and guarded file removal; unit tests included.
-- `core/Cargo.toml` — added `reqwest` (blocking + rustls + JSON) and `serde` dependencies.
+- `core/src/appimage.rs` — bounded signature-based local discovery, device/inode snapshot identity, additions/removals/rename/change reconciliation, explicit launch, reversible user-level desktop registration/unregistration, and guarded file removal; unit tests included. Embedded AppStream extraction and real KDE validation remain open.
+- `core/Cargo.toml` — `reqwest` (blocking + rustls + JSON), `serde`, and `quick-xml` dependencies.
 - `.github/workflows/ci.yml` — CI configuration for formatting, Clippy, and workspace tests.
 
 **Verification caveat:** The files above were fetched back from GitHub and their contents verified. GitHub Actions run `46230306950` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace` for commit `1a8109f00797d03243e976143baa524ac8d36337`. Later PKGBUILD retrieval and documentation commits are newer and must pass their own CI run before those additions are considered validated.
@@ -64,8 +64,8 @@ The working estimate is 12 major milestones. These are planning milestones, not 
 - [x] 2. Unified software catalog — source-aware merge and deduplication primitive implemented; UI integration remains.
 - [~] 3. AUR integration — read-only search and package-info lookup implemented; PKGBUILD review and unprivileged build preparation remain.
 - [~] 4. Flatpak integration — read-only remotes, installed refs, and scoped search are implemented; permission review, UI, real-installation validation, and all mutation workflows remain.
-- [~] 5. AppImage integration — signature-based discovery, explicit launch, reversible user-level desktop registration/unregistration, and guarded file removal implemented; embedded AppStream extraction and path monitoring remain.
-- [ ] 6. Metadata and screenshots — descriptions, icons, screenshots, categories, and source details.
+- [~] 5. AppImage integration — signature-based discovery, explicit launch, reversible user-level desktop registration/unregistration, guarded file removal, and snapshot-based path reconciliation implemented; embedded AppStream extraction and real KDE integration testing remain.
+- [~] 6. Metadata and screenshots — shared AppStream metadata model/parser and screenshot URL extraction implemented; source-to-component matching, source-specific fallbacks, UI presentation, and screenshot loading remain.
 - [ ] 7. Qt 6 / Kirigami interface — implement the native KDE application.
 - [ ] 8. Installation and removal — safe previews, confirmations, and transaction execution.
 - [ ] 9. Updates manager — detect and manage updates across supported sources.
@@ -75,7 +75,7 @@ The working estimate is 12 major milestones. These are planning milestones, not 
 
 ## Immediate next task
 
-Complete and validate milestone 5: run Rust CI for the AppImage adapter, then improve safe non-executing metadata inspection and test desktop integration on a real Arch/KDE environment. After that, begin milestone 6 (metadata and screenshots). Keep AppImage launch and deletion behind explicit user confirmation; do not add system-wide desktop integration or execute AppImages for metadata extraction.
+Continue milestones 5–6: validate the new AppImage snapshot reconciliation and AppStream parser in CI; connect source metadata to stable package identities; investigate a reviewed, non-executing AppImage SquashFS inspection path; and test desktop integration on a real Arch/KDE environment when available. Keep AppImage launch and deletion behind explicit user confirmation; do not add system-wide desktop integration or execute AppImages for metadata extraction.
 
 Useful references already collected in `docs/RESEARCH.md` include:
 - https://man.archlinux.org/man/pacman.8.en
@@ -275,3 +275,12 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Details:** GitHub Actions run `46233127611` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace` for commit `80130f0e1855c912b4e3c7f51e2b57078f2ff248`. The test suite reported 36 passed, 0 failed.
 - **Reason:** Replace the pending verification state with the actual CI result for the AppImage discovery, launch, registration, removal, and desktop escaping code.
 - **Verification:** The AppImage adapter and related project files were fetched back from `main`; CI passed all three checks. This does not substitute for testing against real AppImage binaries or a running KDE desktop.
+
+
+### 2026-11-29 — Add AppImage path reconciliation and begin metadata milestone
+- **Changed:** Extended `core/src/appimage.rs` with device/inode file identity, modification timestamps, and a pure snapshot reconciliation API. Added a rename/removal/addition regression test. Updated `core/Cargo.toml` with `quick-xml`; added `core/src/metadata.rs`; exported the module and attached optional `SoftwareMetadata` to `SoftwareItem` in `core/src/lib.rs`.
+- **Details:** AppImage reconciliation detects same-filesystem renames, additions, removals, and in-place modifications between discovery snapshots. Cross-filesystem moves are represented as removal plus addition. The AppStream parser is bounded to 2 MiB input, 32 KiB text, 64 categories, and 32 screenshots; it extracts component ID/name/summary/description, developer, project license, HTTPS homepage, icon references, categories, and HTTPS screenshot URLs/captions. It rejects DTDs and processing instructions and does not fetch URLs.
+- **Research:** Used Firecrawl to inspect the AppImage format/specification, AppStream metadata specification, AppImage metadata conventions, and current quick-xml reader documentation. AppImage's documented self-mount/extract switches execute the embedded runtime, so embedded AppStream extraction remains deferred rather than invoking untrusted code. A generic external SquashFS utility is not accepted as a trusted parser boundary yet.
+- **Reason:** Close the path-change tracking portion of milestone 5 and establish a reusable, source-neutral metadata foundation for milestone 6 without compromising the AppImage inspection boundary.
+- **Limitations:** AppImage embedded metadata extraction is not implemented; snapshot persistence is not implemented; no real KDE desktop integration test was possible. Metadata is not yet joined to Arch/Flatpak/AUR results by source-native identity, and screenshots are represented as HTTPS URLs only (not downloaded or cached). AppStream metadata does not establish publisher identity.
+- **Verification:** GitHub accepted the sequential source and documentation commits. Rust formatting, Clippy, and workspace tests for these latest changes are pending CI. The changed files must be fetched back after the final handoff update; no compilation or test pass is claimed until the workflow completes.
