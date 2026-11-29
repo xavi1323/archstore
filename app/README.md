@@ -7,7 +7,7 @@ This directory contains the initial Qt 6 / KDE Kirigami interface. It is a stand
 Install the C++ toolchain, Rust, Qt 6, Qt Quick/QML, and Kirigami:
 
 ```sh
-sudo pacman -S --needed base-devel rust cmake qt6-base qt6-declarative kirigami
+sudo pacman -S --needed base-devel rust qt6-base qt6-declarative kirigami
 ```
 
 CXX-Qt discovers Qt through `qmake`. Depending on the Qt package version, the executable may be named `qmake6` or `qmake`.
