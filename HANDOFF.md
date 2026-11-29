@@ -106,3 +106,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Research:** Firecrawl retrieved the ArchWiki AUR RPC v5 specification. It documents the `info` endpoint, `multiinfo` response, optional detailed fields, two-character search minimum, 4,000 requests/day/IP rate limit, and URI-size constraints.
 - **Reason:** Complete the next safe AUR discovery slice while keeping package metadata separate from any later review/build workflow.
 - **Verification:** GitHub accepted the sequential file commits. Read-back verification and CI execution are pending; no compilation, formatting, unit-test, or live AUR API success is claimed.
+
+
+### 2026-11-29 — Fix workspace formatting reported by CI
+- **Changed:** Applied the exact rustfmt changes reported by GitHub Actions to `core/src/arch.rs`, `core/src/aur.rs`, and `core/src/lib.rs`.
+- **Details:** Corrected import ordering and line wrapping in the Arch adapter, AUR adapter, and shared domain models.
+- **Reason:** The previous CI run stopped at `cargo fmt --all -- --check`, so Clippy and tests were skipped. Fix the reported formatting failures before using CI to assess compilation and tests.
+- **Verification:** The three sequential GitHub updates were accepted. The latest CI run after these changes is pending; no formatting, Clippy, or test pass is claimed until that run completes.
