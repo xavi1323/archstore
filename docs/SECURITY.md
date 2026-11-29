@@ -52,11 +52,13 @@ ArchStore cannot guarantee that every package is safe. It must communicate prove
 
 ## AppImage
 
-- Do not execute an AppImage to extract its metadata.
+- Do not execute, mount, or extract an AppImage merely to inspect its metadata.
+- Identify candidate files by format signatures and treat all embedded or sidecar metadata as untrusted.
 - Treat AppStream fields, icons, and desktop entries as untrusted input.
-- Escape metadata before rendering it.
-- Make desktop integration explicit and reversible.
-- Do not equate metadata presence with publisher verification.
+- Escape metadata before rendering it and follow the Desktop Entry specification when generating launchers.
+- Keep desktop integration user-scoped, explicit, and reversible; never write system-wide entries without a separately reviewed privileged workflow.
+- Launch and file deletion are consequential actions: require explicit user confirmation in the presentation layer before invoking the core operations.
+- Do not equate metadata presence or a format signature with publisher verification.
 
 ## Data and logging
 
