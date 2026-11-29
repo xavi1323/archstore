@@ -251,6 +251,9 @@ fn append_text_fragment(buffer: &mut String, fragment: &str) {
     buffer.push_str(&fragment[..end]);
 }
 
+// Keep the parser's destination fields explicit at this boundary; they are all
+// mutable accumulators owned by one bounded parse operation.
+#[allow(clippy::too_many_arguments)]
 fn apply_text_value(
     path: &str,
     value: &str,
