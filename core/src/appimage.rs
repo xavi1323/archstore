@@ -5,7 +5,7 @@
 //! are separate explicit operations; callers must obtain user confirmation
 //! before launching or deleting an application.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
@@ -42,7 +42,7 @@ pub struct AppImageRecord {
 }
 
 /// Stable identity of a regular file on a Unix filesystem.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct AppImageFileIdentity {
     pub device: u64,
     pub inode: u64,
@@ -71,14 +71,21 @@ pub enum AppImageChange {
 #[must_use]
 pub fn reconcile(previous: &[AppImageRecord], current: &[AppImageRecord]) -> Vec<AppImageChange> {
     let mut consumed = vec![false; current.len()];
-    let mut changes = Vec::new();
+    let mut identity_index = HashMap::with_capacity(current.len());
+    let mut path_index = HashMap::with_capacity(current.len());
+    for (index, candidate) in current.iter().enumerate() {
+        identity_index.entry(candidate.identity).or_insert(index);
+        path_index.entry(candidate.path.clone()).or_insert(index);
+    }
 
+    let mut changes = Vec::new();
     for old in previous {
-        let identity_match = current
-            .iter()
-            .enumerate()
-            .find(|(index, candidate)| !consumed[*index] && candidate.identity == old.identity);
-        if let Some((index, candidate)) = identity_match {
+        let identity_match = identity_index
+            .get(&old.identity)
+            .copied()
+            .filter(|index| !consumed[*index]);
+        if let Some(index) = identity_match {
+            let candidate = &current[index];
             consumed[index] = true;
             if candidate.path != old.path {
                 changes.push(AppImageChange::Moved {
@@ -99,11 +106,12 @@ pub fn reconcile(previous: &[AppImageRecord], current: &[AppImageRecord]) -> Vec
             continue;
         }
 
-        let path_match = current
-            .iter()
-            .enumerate()
-            .find(|(index, candidate)| !consumed[*index] && candidate.path == old.path);
-        if let Some((index, candidate)) = path_match {
+        let path_match = path_index
+            .get(&old.path)
+            .copied()
+            .filter(|index| !consumed[*index]);
+        if let Some(index) = path_match {
+            let candidate = &current[index];
             consumed[index] = true;
             changes.push(AppImageChange::Modified {
                 previous: old.clone(),
