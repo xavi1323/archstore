@@ -55,8 +55,8 @@ The following foundation was previously committed to `main` and verified by fetc
 The working estimate is 12 major milestones. These are planning milestones, not guaranteed equal-sized tasks.
 
 - [~] 1. Official Arch repository integration — initial read-only search works through pacman CLI; direct libalpm and installed-package metadata remain.
-- [ ] 2. Unified software catalog — merge source results while preserving source-specific identity.
-- [ ] 3. AUR integration — search and safely prepare unprivileged builds.
+- [x] 2. Unified software catalog — source-aware merge and deduplication primitive implemented; UI integration remains.
+[~] 3. AUR integration — read-only search and package-info lookup implemented; PKGBUILD review and unprivileged build preparation remain.
 - [ ] 4. Flatpak integration — inspect remotes, search, install, update, and remove.
 - [ ] 5. AppImage integration — discover, register, launch, and remove AppImages.
 - [ ] 6. Metadata and screenshots — descriptions, icons, screenshots, categories, and source details.
@@ -69,7 +69,7 @@ The working estimate is 12 major milestones. These are planning milestones, not 
 
 ## Immediate next task
 
-Research the current Rust `alpm` binding and libalpm API, then implement **read-only official Arch repository search**. Verify the crate's current maintenance status and exact API before writing code. Keep this first integration narrow and testable; do not implement privileged install/remove operations as part of the initial search milestone.
+Run and verify the Rust CI checks (`cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace`) after the AUR info lookup change. Fix any failures and update this handoff. Then continue researching direct libalpm integration and installed-package metadata. Keep all source discovery read-only; do not implement privileged install/remove operations yet.
 
 Useful references already collected in `docs/RESEARCH.md` include:
 - https://man.archlinux.org/man/pacman.8.en
@@ -98,3 +98,11 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Reason:** Deliver the first practical search/catalog foundations while avoiding unsafe transaction behavior and keeping AUR build scripts out of process execution.
 - **Limitations:** Milestone 1 is partial: current Arch search uses the pacman CLI, not direct libalpm; installed package-state enrichment is not implemented. Milestone 2 has the merge primitive but no UI integration. Milestone 3 has search only; package-info, PKGBUILD review UI, and an unprivileged build workflow remain. No compile, test, or CI success is claimed.
 - **Verification:** All eight changed files (`core/Cargo.toml`, `core/src/lib.rs`, `core/src/arch.rs`, `core/src/aur.rs`, `core/src/catalog.rs`, `docs/ROADMAP.md`, `docs/RESEARCH.md`, and `HANDOFF.md`) were fetched back from GitHub after the writes. Their non-empty contents and current blob SHAs were returned. This verifies repository persistence only; Rust formatting, compilation, unit tests, live AUR requests, and GitHub Actions have not been run or confirmed.
+
+
+### 2026-11-29 — Add AUR package information lookup
+- **Changed:** Extended `core/src/aur.rs` with exact-name AUR RPC v5 multiinfo lookup and typed optional package detail fields; added JSON fixture and input-validation tests. Updated `core/Cargo.toml` with `serde_json` as a dev dependency and marked AUR details lookup complete in `docs/ROADMAP.md`.
+- **Details:** Added dependency, make/optional/check-dependency, conflict, provide, replace, group, license, keyword, maintainer, package-base, timestamp, and identity fields. Info requests encode repeated `arg[]` parameters and cap each batch at 200 names. Search rejects terms shorter than the AUR API's documented two-character minimum. No PKGBUILD is downloaded or executed.
+- **Research:** Firecrawl retrieved the ArchWiki AUR RPC v5 specification. It documents the `info` endpoint, `multiinfo` response, optional detailed fields, two-character search minimum, 4,000 requests/day/IP rate limit, and URI-size constraints.
+- **Reason:** Complete the next safe AUR discovery slice while keeping package metadata separate from any later review/build workflow.
+- **Verification:** GitHub accepted the sequential file commits. Read-back verification and CI execution are pending; no compilation, formatting, unit-test, or live AUR API success is claimed.
