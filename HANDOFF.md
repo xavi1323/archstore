@@ -332,3 +332,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Collapsed the long test fixture construction in `core/src/metadata.rs` to the exact rustfmt output.
 - **Reason:** CI run `46234775575` found one formatting-only difference; Clippy and tests were skipped for that run.
 - **Verification:** Formatting correction committed. A new CI run is pending.
+
+
+### 2026-11-29 — Verify AppImage tracking and metadata parser CI
+- **Changed:** Updated this handoff with the completed verification result for the AppImage reconciliation and AppStream metadata parser changes.
+- **Details:** GitHub Actions run `46234821215` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace` for source commit `3286e1228cb71b60a3bba88cf32c48e5c112b34e`. The workspace reported 43 passed, 0 failed.
+- **Reason:** Replace the pending verification note with the actual CI result after the entity handling, bounded text accumulation, and whitespace regression test were incorporated.
+- **Verification:** The source commit passed all three CI checks. The latest handoff-only commit's own CI run is separate and remains to be checked. No real AppImage or KDE desktop integration test is implied by this CI result.
