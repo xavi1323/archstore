@@ -16,6 +16,7 @@ pub mod qobject {
         type ArchStoreBackend = super::ArchStoreBackendRust;
 
         #[qinvokable]
+        #[cxx_name = "submitSearch"]
         fn submit_search(self: Pin<&mut Self>, query: &QString);
     }
 }
