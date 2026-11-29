@@ -232,3 +232,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Corrected the Exec-escaping test input in `core/src/appimage.rs` to use a Rust raw string literal.
 - **Reason:** GitHub Actions run `46232780469` stopped before formatting because the test string used an invalid Rust escape for a backtick. No Clippy or tests ran.
 - **Verification:** The corrected source file was committed. A replacement CI run is pending; no formatting, compilation, Clippy, or unit-test pass is claimed.
+
+
+### 2026-11-29 — Apply AppImage adapter rustfmt feedback
+- **Changed:** Reformatted the recursive scan call, launch/register error constructors, desktop filename and marker formatting, file-write chain, display-name expression, and signature assertions in `core/src/appimage.rs`.
+- **Reason:** GitHub Actions run `46232840049` reached the formatting check and reported these rustfmt-only differences. Clippy and tests were skipped.
+- **Verification:** The exact formatting changes were committed. A fresh CI run is pending; no formatting, compilation, Clippy, or test pass is claimed yet.
