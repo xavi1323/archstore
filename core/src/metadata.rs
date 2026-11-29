@@ -47,13 +47,17 @@ impl SoftwareMetadata {
     /// Whether a catalog record explicitly names this Arch package.
     #[must_use]
     pub fn matches_arch_package(&self, package_name: &str) -> bool {
-        self.package_names.iter().any(|candidate| candidate == package_name)
+        self.package_names
+            .iter()
+            .any(|candidate| candidate == package_name)
     }
 
     /// Whether a catalog record explicitly declares this complete Flatpak ref.
     #[must_use]
     pub fn matches_flatpak_ref(&self, reference: &str) -> bool {
-        self.flatpak_refs.iter().any(|candidate| candidate == reference)
+        self.flatpak_refs
+            .iter()
+            .any(|candidate| candidate == reference)
     }
 
     /// Attach only when the distro catalog explicitly maps this exact package name.
@@ -372,8 +376,10 @@ fn apply_text_value(
             }
         }
         "component/bundles/bundle" => {
-            if bundle_type == Some("flatpak") && flatpak_refs.len() < 64
-                && valid_flatpak_ref(value) && !flatpak_refs.iter().any(|item| item == value)
+            if bundle_type == Some("flatpak")
+                && flatpak_refs.len() < 64
+                && valid_flatpak_ref(value)
+                && !flatpak_refs.iter().any(|item| item == value)
             {
                 flatpak_refs.push(value.to_owned());
             }
@@ -440,7 +446,9 @@ fn apply_text_value(
 fn valid_package_name(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 255
-        && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"@._+-".contains(&byte))
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"@._+-".contains(&byte))
 }
 
 fn valid_flatpak_ref(value: &str) -> bool {
@@ -448,7 +456,9 @@ fn valid_flatpak_ref(value: &str) -> bool {
     parts.len() == 4
         && parts[0] == "app"
         && parts[1].contains('.')
-        && parts[1].bytes().all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
+        && parts[1]
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
         && valid_ref_segment(parts[2])
         && valid_ref_segment(parts[3])
         && value.len() <= 512
@@ -459,7 +469,9 @@ fn valid_ref_segment(value: &str) -> bool {
     !value.is_empty()
         && value != "."
         && value != ".."
-        && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"._+-".contains(&byte))
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._+-".contains(&byte))
 }
 
 fn set_first(target: &mut Option<String>, value: &str) {
@@ -518,14 +530,25 @@ mod tests {
         assert!(!metadata.matches_flatpak_ref("app/org.example.Editor/aarch64/stable"));
 
         let mut arch = SoftwareItem::new(
-            crate::SoftwareId::new(crate::SoftwareSource::Arch, "editor"), "editor");
+            crate::SoftwareId::new(crate::SoftwareSource::Arch, "editor"),
+            "editor",
+        );
         assert!(metadata.clone().attach_to_arch_package(&mut arch, "editor"));
         let mut aur = SoftwareItem::new(
-            crate::SoftwareId::new(crate::SoftwareSource::Aur, "editor"), "editor");
+            crate::SoftwareId::new(crate::SoftwareSource::Aur, "editor"),
+            "editor",
+        );
         assert!(!metadata.clone().attach_to_arch_package(&mut aur, "editor"));
         let mut flatpak = SoftwareItem::new(
-            crate::SoftwareId::new(crate::SoftwareSource::Flatpak, "app/org.example.Editor/x86_64/stable"), "Editor");
-        assert!(metadata.attach_to_flatpak_ref(&mut flatpak, "app/org.example.Editor/x86_64/stable"));
+            crate::SoftwareId::new(
+                crate::SoftwareSource::Flatpak,
+                "app/org.example.Editor/x86_64/stable",
+            ),
+            "Editor",
+        );
+        assert!(
+            metadata.attach_to_flatpak_ref(&mut flatpak, "app/org.example.Editor/x86_64/stable")
+        );
     }
 
     #[test]
