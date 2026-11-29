@@ -237,6 +237,14 @@ impl AurClient {
     pub fn fetch_pkgbuild(&self, package_base: &str) -> AurResult<String> {
         self.fetch_build_file(package_base, "PKGBUILD")
     }
+
+    /// Convenience wrapper for the package's generated source metadata.
+    ///
+    /// The returned `.SRCINFO` is inert text and should be passed to the
+    /// dedicated parser rather than evaluated or interpreted as shell code.
+    pub fn fetch_srcinfo(&self, package_base: &str) -> AurResult<String> {
+        self.fetch_build_file(package_base, ".SRCINFO")
+    }
 }
 
 fn validate_package_base(package_base: &str) -> AurResult<&str> {
