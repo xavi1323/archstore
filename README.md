@@ -23,10 +23,18 @@ ArchStore is a planned software center for Arch Linux and Arch-based distributio
 
 The exact architecture may evolve as implementation and testing progress.
 
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Security](docs/SECURITY.md)
+- [Technical research and references](docs/RESEARCH.md)
+- [Contributing](CONTRIBUTING.md)
+
 ## Safety principles
 
 - Never perform partial system upgrades or run `pacman -Sy` as a standalone operation.
-- Serialize package-manager transactions and respect package database locks.
+- Serialize package manager transactions and respect package database locks.
 - Do not build AUR packages as root.
 - Show transaction details and require explicit confirmation before system changes.
 - Do not execute arbitrary commands with elevated privileges.
