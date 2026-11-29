@@ -250,3 +250,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Replaced the case-insensitive comparator in `core/src/appimage.rs` with `sort_by_key`.
 - **Reason:** CI run `46232909782` passed formatting but Clippy rejected the comparator under `-D warnings` as `unnecessary_sort_by`. Tests were skipped.
 - **Verification:** The suggested `sort_by_key` correction was committed. A fresh CI run is pending; no complete validation pass is claimed.
+
+
+### 2026-11-29 — Harden generated AppImage desktop Exec escaping
+- **Changed:** Reworked `escape_exec_argument` in `core/src/appimage.rs` to encode backslash, quote, backtick, dollar, and percent characters according to the Desktop Entry string/Exec parsing layers; expanded the regression test to include a backslash.
+- **Reason:** Reviewing the current FreeDesktop specification showed that quoted Exec arguments are processed after generic desktop-string escaping; literal backslashes and Exec metacharacters require preserving both layers. The original simpler escaping was insufficient.
+- **Verification:** Source update committed. CI for this latest escaping change is pending; do not claim it passes until the run completes.
