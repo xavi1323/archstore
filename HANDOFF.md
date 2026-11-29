@@ -168,3 +168,8 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Details:** Provides a typed convenience entry point for retrieving the official AUR cgit `.SRCINFO` plain-text file through the existing fixed-host, path-validation, timeout, and 1 MiB response-limit implementation.
 - **Reason:** Connect the AUR source adapter directly to the new inert metadata parser while keeping network retrieval and parsing separate.
 - **Verification:** GitHub accepted both sequential commits. CI is running for the parser and retrieval changes; no pass is claimed yet.
+
+### 2026-11-29 — Complete remaining SRCINFO rustfmt corrections
+- **Changed:** Reformatted the multi-value key list and remaining error/test assertions in `core/src/srcinfo.rs`.
+- **Reason:** A subsequent CI run showed the previous formatting pass had missed three exact rustfmt differences. The affected run stopped at formatting, so Clippy and tests did not run.
+- **Verification:** The correction is committed. A new GitHub Actions run is pending; compilation and tests remain unverified.
