@@ -9,13 +9,29 @@
 use std::io;
 use std::process::Command;
 
-use crate::{InstallScope, InstalledState, SoftwareId, SoftwareItem, SoftwareSource};
+use crate::{
+    metadata::MetadataCatalog, InstallScope, InstalledState, SoftwareId, SoftwareItem,
+    SoftwareSource,
+};
 
 /// One parsed result from `pacman -Ss`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ArchSearchResult {
     pub repository: String,
     pub item: SoftwareItem,
+}
+
+/// Search cached official repository databases and enrich results from local AppStream catalogs.
+/// The catalog is read-only and must already have been loaded by the caller.
+pub fn search_with_metadata(
+    query: &str,
+    catalog: &MetadataCatalog,
+) -> io::Result<Vec<ArchSearchResult>> {
+    let mut results = search(query)?;
+    for result in &mut results {
+        catalog.enrich_arch_item(&mut result.item);
+    }
+    Ok(results)
 }
 
 /// Search the already-cached official repository databases.
