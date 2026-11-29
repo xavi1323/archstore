@@ -31,9 +31,18 @@ pub fn validate_preview(plan: &TransactionPlan) -> Result<(), String> {
         if !identities.insert(change.item.native_id.as_str()) {
             return Err("preview contains duplicate package identities".into());
         }
-        if change.current_version.as_ref().is_some_and(|v| v.len() > MAX_TEXT_BYTES)
-            || change.target_version.as_ref().is_some_and(|v| v.len() > MAX_TEXT_BYTES)
-            || change.reason.as_ref().is_some_and(|v| v.len() > MAX_TEXT_BYTES)
+        if change
+            .current_version
+            .as_ref()
+            .is_some_and(|v| v.len() > MAX_TEXT_BYTES)
+            || change
+                .target_version
+                .as_ref()
+                .is_some_and(|v| v.len() > MAX_TEXT_BYTES)
+            || change
+                .reason
+                .as_ref()
+                .is_some_and(|v| v.len() > MAX_TEXT_BYTES)
         {
             return Err("preview field exceeds the text limit".into());
         }
@@ -45,7 +54,9 @@ pub fn validate_preview(plan: &TransactionPlan) -> Result<(), String> {
         SoftwareSource::Aur if plan.scope != InstallScope::User => {
             return Err("AUR build preparation must use unprivileged user scope".into());
         }
-        SoftwareSource::Flatpak if !matches!(plan.scope, InstallScope::User | InstallScope::System) => {
+        SoftwareSource::Flatpak
+            if !matches!(plan.scope, InstallScope::User | InstallScope::System) =>
+        {
             return Err("Flatpak previews require user or system scope".into());
         }
         SoftwareSource::AppImage if plan.scope != InstallScope::LocalFile => {
@@ -104,7 +115,8 @@ mod tests {
             TransactionAction::Install,
             None,
             Some("1.0".into()),
-        ).unwrap();
+        )
+        .unwrap();
         assert_eq!(plan.changes.len(), 1);
         assert!(!plan.warnings.is_empty());
     }
@@ -133,9 +145,12 @@ mod tests {
 
     #[test]
     fn rejects_empty_plan() {
-        assert!(validate_preview(&TransactionPlan::new(
-            SoftwareSource::Flatpak,
-            InstallScope::User
-        )).is_err());
+        assert!(
+            validate_preview(&TransactionPlan::new(
+                SoftwareSource::Flatpak,
+                InstallScope::User
+            ))
+            .is_err()
+        );
     }
 }
