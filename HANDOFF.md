@@ -45,10 +45,14 @@ The following foundation was previously committed to `main` and verified by fetc
 - `.gitignore` — repository ignore rules.
 - `Cargo.toml` — Rust workspace configuration; workspace member `core`, edition 2024, Rust version 1.85, unsafe code forbidden, Clippy warnings enabled.
 - `core/Cargo.toml` — core crate manifest.
-- `core/src/lib.rs` — shared domain types and public source adapter modules.\n- `core/src/arch.rs` — read-only official repository search via `pacman -Ss --color never`; parser tests included. This is a safe CLI bridge, not direct libalpm yet.\n- `core/src/aur.rs` — timeout-bounded AUR RPC v5 search client and normalized AUR records; no PKGBUILD download or execution.\n- `core/src/catalog.rs` — deterministic unified catalog merge with source-aware deduplication; tests preserve same-named items from different sources.\n- `core/Cargo.toml` — added `reqwest` (blocking + rustls + JSON) and `serde` dependencies.
+- `core/src/lib.rs` — shared domain types and public source adapter modules.
+- `core/src/arch.rs` — read-only official repository search via `pacman -Ss --color never`; parser tests included. This is a safe CLI bridge, not direct libalpm yet.
+- `core/src/aur.rs` — timeout-bounded AUR RPC v5 search client and normalized AUR records; no PKGBUILD download or execution.
+- `core/src/catalog.rs` — deterministic unified catalog merge with source-aware deduplication; tests preserve same-named items from different sources.
+- `core/Cargo.toml` — added `reqwest` (blocking + rustls + JSON) and `serde` dependencies.
 - `.github/workflows/ci.yml` — CI configuration for formatting, Clippy, and workspace tests.
 
-**Verification caveat:** The files above were fetched back from GitHub and their contents verified. Rust compilation, local tests, and a successful GitHub Actions run have not yet been confirmed. Do not describe the project as buildable or CI-green until those checks actually run and pass.
+**Verification caveat:** The files above were fetched back from GitHub and their contents verified. GitHub Actions run `46230306950` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace` for commit `1a8109f00797d03243e976143baa524ac8d36337`. Later PKGBUILD retrieval and documentation commits are newer and must pass their own CI run before those additions are considered validated.
 
 ## MVP milestones
 
@@ -120,4 +124,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Details:** Uses the fixed official AUR cgit host and the documented `plain/PKGBUILD?h=...` route. Validates package-base names before constructing the request, enforces a 1 MiB response cap, and returns text without interpreting or executing it.
 - **Research:** Firecrawl fetched an actual AUR cgit plain-file response for `paru-bin`, confirming that the endpoint returns PKGBUILD text. ArchWiki warns that AUR PKGBUILDs and related files are unofficial and must be inspected before building.
 - **Reason:** Add the source-material retrieval foundation needed for a future explicit PKGBUILD review experience, without introducing a build or privileged execution path.
-- **Verification:** The preceding commit's GitHub Actions run passed formatting, Clippy, and workspace tests. The PKGBUILD implementation and documentation commits are present; their latest CI run and final read-back verification are still pending.
+- **Verification:** The preceding commit's GitHub Actions run passed formatting, Clippy, and workspace tests. The PKGBUILD implementation and documentation commits are present; their latest CI run and final read-back verification are pending. Documentation line-break artifacts in `docs/RESEARCH.md` and `docs/ROADMAP.md` were corrected in follow-up commits.
+
+
+### 2026-11-29 — Clean up research and roadmap formatting
+- **Changed:** Corrected literal escaped newline sequences in `docs/RESEARCH.md` and `docs/ROADMAP.md`; added the AUR cgit plain-file reference and current adapter implementation notes to research.
+- **Reason:** Make the research and roadmap readable Markdown and ensure the PKGBUILD retrieval endpoint and constraints are documented accurately.
+- **Verification:** GitHub accepted the sequential documentation commits. Final read-back and the CI run for the newest commits remain pending.
