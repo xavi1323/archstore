@@ -483,3 +483,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Wrapped the summary fallback expression in `app/src/backend.rs` to match rustfmt.
 - **Reason:** CI run `46239339199` identified one remaining app-formatting discrepancy; later checks were skipped.
 - **Verification:** Correction committed as `057464214593a28a137713aa6aea99d987e0828b`; read-back and CI are pending. No Qt build or runtime validation claimed.
+
+
+### 2026-11-29 — Correct escaped line breaks in backend source
+- **Changed:** Fixed the escaped newline characters in the summary fallback expression in `app/src/backend.rs`.
+- **Reason:** A previous formatting correction was serialized with literal backslash-n text in that code expression, instead of actual source line breaks. This is a source correctness issue, beyond rustfmt.
+- **Verification:** Commit `6d4bc0bae5238e32a8feb0778e266d974e09fc42` accepted; file read-back and fresh CI pending. The standalone app is not yet compiled locally.
