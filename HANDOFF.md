@@ -314,3 +314,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Added a narrowly scoped, documented `clippy::too_many_arguments` allowance to the AppStream text-routing helper in `core/src/metadata.rs`.
 - **Reason:** CI run `46234630665` passed formatting and compilation but Clippy flagged the parser helper's explicit accumulator parameters. These parameters represent the bounded parse operation's distinct output fields; the exception is limited to that helper.
 - **Verification:** The lint adjustment is committed. A fresh CI run is pending; unit tests have not yet run on the current code.
+
+
+### 2026-11-29 — Bound AppStream text accumulation to recognized fields
+- **Changed:** Added a path allowlist in `core/src/metadata.rs` so the XML text buffer only accumulates content from supported AppStream fields and description descendants.
+- **Reason:** Avoid allowing irrelevant formatting whitespace elsewhere in an otherwise valid XML document to consume the bounded text buffer before useful metadata is parsed.
+- **Verification:** Source committed; CI for this parser hardening is pending.
