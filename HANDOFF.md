@@ -201,10 +201,17 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Research:** Firecrawl retrieved the official Flatpak command reference confirming the `--show-permissions` and `--show-metadata` options.
 - **Reason:** Provide the source data needed for a future permissions review and explicit install-scope/permission-diff UI.
 - **Limitations:** Metadata is not yet parsed into a normalized permission model or compared against existing permissions. No live Flatpak command was run.
-- **Verification:** GitHub accepted the sequential source and documentation updates. The initial CI run for this addition stopped at rustfmt; Clippy and tests were skipped. The reported line-wrap correction has been applied to `core/src/flatpak.rs`. A new CI run is pending; no test pass is claimed for the permission-metadata addition yet.
+- **Verification:** GitHub accepted the sequential source and documentation updates. The initial CI run for this addition stopped at rustfmt; Clippy and tests were skipped. The reported line-wrap correction has been applied to `core/src/flatpak.rs`. GitHub Actions run `46231937226` passed formatting, Clippy, and all workspace tests for commit `0b61885ca500ffbe67c354b9827cfab1b53431fe`, including the permission-metadata addition. The changed source and documentation files were fetched back from GitHub and verified.
 
 
 ### 2026-11-29 — Apply Flatpak metadata helper formatting feedback
 - **Changed:** Reformatted the `remote_metadata` function signature in `core/src/flatpak.rs`.
 - **Reason:** GitHub Actions run `46231877842` stopped at rustfmt and identified this single line-wrap difference. Clippy and tests were skipped.
-- **Verification:** The formatting correction was committed. A new CI run and final read-back are pending; no full validation pass is claimed.
+- **Verification:** The formatting correction was committed. GitHub Actions run `46231937226` passed formatting, Clippy, and workspace tests for commit `0b61885ca500ffbe67c354b9827cfab1b53431fe`. The final changed files were fetched back from GitHub; this confirms repository persistence as well as CI validation.
+
+
+### 2026-11-29 — Verify Flatpak discovery and permission metadata
+- **Changed:** Updated `HANDOFF.md` with final verification status.
+- **Details:** Recorded that GitHub Actions run `46231937226` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace` for commit `0b61885ca500ffbe67c354b9827cfab1b53431fe`. The run included the Flatpak discovery adapter and read-only permission metadata methods. All changed source and documentation files were fetched back from `main`.
+- **Reason:** Replace pending verification notes with the actual CI and read-back results.
+- **Verification:** CI run `46231937226` passed all three Rust checks; 30 unit tests passed. GitHub read-back returned the expected files and blob SHAs. No live Flatpak installation was available for integration testing.
