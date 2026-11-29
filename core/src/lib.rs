@@ -7,6 +7,7 @@ pub mod arch;
 pub mod aur;
 pub mod catalog;
 pub mod flatpak;
+pub mod metadata;
 pub mod srcinfo;
 
 /// A software source supported or planned by ArchStore.
@@ -73,6 +74,8 @@ pub enum InstalledState {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SoftwareItem {
     pub id: SoftwareId,
+    /// Optional enriched presentation metadata; source identity remains separate.
+    pub metadata: Option<metadata::SoftwareMetadata>,
     pub name: String,
     pub summary: Option<String>,
     pub version: Option<String>,
@@ -85,6 +88,7 @@ impl SoftwareItem {
     pub fn new(id: SoftwareId, name: impl Into<String>) -> Self {
         Self {
             id,
+            metadata: None,
             name: name.into(),
             summary: None,
             version: None,
