@@ -161,11 +161,11 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                     character.to_string()
                 } else {
                     match event.as_ref() {
-                        "amp" => "&".to_owned(),
-                        "lt" => "<".to_owned(),
-                        "gt" => ">".to_owned(),
-                        "apos" => "'".to_owned(),
-                        "quot" => "\"".to_owned(),
+                        b"amp" => "&".to_owned(),
+                        b"lt" => "<".to_owned(),
+                        b"gt" => ">".to_owned(),
+                        b"apos" => "'".to_owned(),
+                        b"quot" => "\"".to_owned(),
                         _ => return Err("unknown AppStream XML entity reference".into()),
                     }
                 };
