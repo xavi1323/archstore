@@ -16,7 +16,7 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 - [ ] Prototype libalpm access and document the chosen binding.
 - [ ] Display installed packages and repository package metadata.
 - [x] Add initial read-only repository search through the pacman CLI (uses configured repositories; direct libalpm adapter remains open).
-- [ ] Build transaction previews for install, remove, and full upgrade.
+- [~] Add bounded, source/scope-validated provisional single-item transaction preview data (dependency resolution and execution remain).
 - [ ] Serialize transactions and handle the package database lock.
 - [ ] Add integration tests in a disposable Arch environment.
 
@@ -96,3 +96,8 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 ## Scope discipline
 
 Do not add automatic source switching, unattended privileged changes, or opaque one-click AUR execution to meet feature-count goals. Safety, clear provenance, and reliable transaction behavior take priority over breadth.
+
+
+### Transaction preview status (2026-11-29)
+
+A reusable Rust validator and provisional single-item preview builder now enforce source identity consistency, scope rules, bounded change counts and text fields, and duplicate identity rejection. This is preview data only: dependency resolution, package-manager freshness, conflict/signature/disk-space checks, operation serialization, confirmation UI, privilege boundary, and execution are not implemented. No package operation is performed.
