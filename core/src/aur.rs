@@ -5,6 +5,7 @@
 //! inspected before any build step.
 
 use std::error::Error;
+use std::io::Read;
 
 use reqwest::blocking::Client;
 use serde::Deserialize;
@@ -13,6 +14,7 @@ use crate::{InstallScope, InstalledState, SoftwareId, SoftwareItem, SoftwareSour
 
 const AUR_RPC_BASE: &str = "https://aur.archlinux.org/rpc/v5/";
 const MAX_INFO_PACKAGES: usize = 200;
+const MAX_PKGBUILD_BYTES: u64 = 1024 * 1024;
 
 type AurResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -188,6 +190,49 @@ impl AurClient {
         }
         Ok(response.results)
     }
+
+    /// Fetch the PKGBUILD as plain text for inspection only.
+    ///
+    /// The fixed AUR cgit host is used, package-base names are validated, and
+    /// the response is capped at 1 MiB. The returned script is never executed.
+    pub fn fetch_pkgbuild(&self, package_base: &str) -> AurResult<String> {
+        let package_base = validate_package_base(package_base)?;
+        let mut url = reqwest::Url::parse("https://aur.archlinux.org/cgit/aur.git/")?;
+        url.path_segments_mut()
+            .map_err(|_| "AUR cgit URL cannot accept path segments")?
+            .push("plain")
+            .push("PKGBUILD");
+        url.query_pairs_mut().append_pair("h", package_base);
+
+        let response = self.http.get(url).send()?.error_for_status()?;
+        if response
+            .content_length()
+            .is_some_and(|length| length > MAX_PKGBUILD_BYTES)
+        {
+            return Err("AUR PKGBUILD exceeds the 1 MiB response limit".into());
+        }
+
+        let mut bytes = Vec::new();
+        response
+            .take(MAX_PKGBUILD_BYTES + 1)
+            .read_to_end(&mut bytes)?;
+        if bytes.len() as u64 > MAX_PKGBUILD_BYTES {
+            return Err("AUR PKGBUILD exceeds the 1 MiB response limit".into());
+        }
+        Ok(String::from_utf8(bytes)?)
+    }
+}
+
+fn validate_package_base(package_base: &str) -> AurResult<&str> {
+    let valid = !package_base.is_empty()
+        && package_base.len() <= 255
+        && package_base
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"@._+-".contains(&byte));
+    if !valid {
+        return Err("invalid AUR package base name".into());
+    }
+    Ok(package_base)
 }
 
 #[cfg(test)]
@@ -267,6 +312,15 @@ mod tests {
         let client = AurClient::new().unwrap();
         assert!(client.info(&[]).is_err());
         assert!(client.info(&["demo", " "]).is_err());
+    }
+
+    #[test]
+    fn validates_package_base_before_build_file_request() {
+        assert_eq!(validate_package_base("paru-bin").unwrap(), "paru-bin");
+        assert!(validate_package_base("").is_err());
+        assert!(validate_package_base("../paru-bin").is_err());
+        assert!(validate_package_base("paru-bin?x=1").is_err());
+        assert!(validate_package_base("bad name").is_err());
     }
 
     #[test]
