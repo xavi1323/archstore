@@ -45,7 +45,7 @@ The following foundation was previously committed to `main` and verified by fetc
 - `.gitignore` — repository ignore rules.
 - `Cargo.toml` — Rust workspace configuration; workspace member `core`, edition 2024, Rust version 1.85, unsafe code forbidden, Clippy warnings enabled.
 - `core/Cargo.toml` — core crate manifest.
-- `core/src/lib.rs` — initial source-aware domain types: `SoftwareSource`, `SoftwareId`, `InstallScope`, `InstalledState`, `SoftwareItem`, `TransactionAction`, `PlannedChange`, and `TransactionPlan`; includes four unit tests.
+- `core/src/lib.rs` — shared domain types and public source adapter modules.\n- `core/src/arch.rs` — read-only official repository search via `pacman -Ss --color never`; parser tests included. This is a safe CLI bridge, not direct libalpm yet.\n- `core/src/aur.rs` — timeout-bounded AUR RPC v5 search client and normalized AUR records; no PKGBUILD download or execution.\n- `core/src/catalog.rs` — deterministic unified catalog merge with source-aware deduplication; tests preserve same-named items from different sources.\n- `core/Cargo.toml` — added `reqwest` (blocking + rustls + JSON) and `serde` dependencies.
 - `.github/workflows/ci.yml` — CI configuration for formatting, Clippy, and workspace tests.
 
 **Verification caveat:** The files above were fetched back from GitHub and their contents verified. Rust compilation, local tests, and a successful GitHub Actions run have not yet been confirmed. Do not describe the project as buildable or CI-green until those checks actually run and pass.
@@ -54,7 +54,7 @@ The following foundation was previously committed to `main` and verified by fetc
 
 The working estimate is 12 major milestones. These are planning milestones, not guaranteed equal-sized tasks.
 
-- [ ] 1. Official Arch repository integration — read-only package search and installed-package information through libalpm.
+- [~] 1. Official Arch repository integration — initial read-only search works through pacman CLI; direct libalpm and installed-package metadata remain.
 - [ ] 2. Unified software catalog — merge source results while preserving source-specific identity.
 - [ ] 3. AUR integration — search and safely prepare unprivileged builds.
 - [ ] 4. Flatpak integration — inspect remotes, search, install, update, and remove.
@@ -89,3 +89,12 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Details:** Recorded the project purpose, repository workflow, safety requirements, verified foundation, verification caveats, 12 MVP milestones, and immediate next task.
 - **Reason:** Establish a durable continuation document and make change logging mandatory for all future repository modifications.
 - **Verification:** The file was fetched after creation and after each update. The final fetch returned the expected content and current blob SHA. This verifies the GitHub file contents, not project compilation or tests.
+
+
+### 2026-11-29 — Implement first source-adapter foundations
+- **Changed:** Updated `core/Cargo.toml` and `core/src/lib.rs`; added `core/src/arch.rs`, `core/src/aur.rs`, and `core/src/catalog.rs`; updated `docs/ROADMAP.md` and `docs/RESEARCH.md`.
+- **Details:** Added read-only official-repository search via `pacman -Ss --color never` (no sync or system changes), AUR RPC v5 search with a 15-second HTTP timeout, normalized AUR package records, and a source-aware catalog merge that only deduplicates identical source/native IDs. Added unit tests for parsing, AUR normalization, empty queries, and catalog identity behavior.
+- **Research:** Used Firecrawl to inspect current `alpm` crate docs (5.0.2), upstream `alpm.rs` compatibility notes, `pacmanconf` docs, AUR RPC v5 docs, and Arch Wiki AUR/makepkg guidance.
+- **Reason:** Deliver the first practical search/catalog foundations while avoiding unsafe transaction behavior and keeping AUR build scripts out of process execution.
+- **Limitations:** Milestone 1 is partial: current Arch search uses the pacman CLI, not direct libalpm; installed package-state enrichment is not implemented. Milestone 2 has the merge primitive but no UI integration. Milestone 3 has search only; package-info, PKGBUILD review UI, and an unprivileged build workflow remain. No compile, test, or CI success is claimed.
+- **Verification:** GitHub write operations succeeded. Read-back verification of all changed files is pending.
