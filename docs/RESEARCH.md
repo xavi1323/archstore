@@ -57,7 +57,7 @@ This document records primary references that inform the proposed design. It is 
 - `core/src/srcinfo.rs` parses `.SRCINFO` as inert metadata, validates required sections and fields, retains unknown keys, and merges split-package overrides without evaluating PKGBUILD shell code. Package-specific build/test dependencies and source/checksum declarations are rejected where the format forbids them.
 - The shared catalog deduplicates only identical `(source, native_id)` identities, preserving same-named packages from separate sources.
 - `core/src/flatpak.rs` adds read-only CLI discovery: configured remotes (`flatpak remotes`), installed refs (`flatpak list`), and searches (`flatpak search`), each explicitly scoped with `--user` or `--system`. It does not refresh AppStream data or perform package mutations. The parser currently expects tab-delimited output from the selected `--columns`; verify this behavior across supported Flatpak versions before relying on it in production.
-- Flatpak search reads the local AppStream catalog; results can be stale. Permission metadata review and user-facing scope/permission previews remain unimplemented.
+- Flatpak search reads the local AppStream catalog; results can be stale. The adapter also retrieves installed-app permission metadata with `flatpak info --show-permissions` and remote application metadata with `flatpak remote-info --show-metadata`. The metadata is returned as inert text, with argument validation and a 1 MiB output cap; permission-diff UI and transaction previews remain unimplemented.
 
 ## Revalidation
 
