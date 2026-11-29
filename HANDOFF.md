@@ -88,4 +88,4 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Created `HANDOFF.md`, then updated its verification note after fetching it back from GitHub.
 - **Details:** Recorded the project purpose, repository workflow, safety requirements, verified foundation, verification caveats, 12 MVP milestones, and immediate next task.
 - **Reason:** Establish a durable continuation document and make change logging mandatory for all future repository modifications.
-- **Verification:** GitHub create succeeded; subsequent fetch returned the expected file content and URL. The final verification-note update is committed; its read-back is the remaining check.
+- **Verification:** The file was fetched after creation and after each update. The final fetch returned the expected content and current blob SHA. This verifies the GitHub file contents, not project compilation or tests.
