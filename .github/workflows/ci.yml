@@ -24,6 +24,12 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
 
+      - name: Check Qt app Rust formatting
+        run: cargo fmt --manifest-path app/Cargo.toml -- --check
+
+      - name: Validate standalone Qt app manifest
+        run: cargo metadata --manifest-path app/Cargo.toml --no-deps --format-version 1 > /dev/null
+
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
