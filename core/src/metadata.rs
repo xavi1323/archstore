@@ -145,7 +145,10 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                     .map_err(|error| format!("invalid AppStream text: {error}"))?;
                 let value = quick_xml::escape::unescape(decoded.as_ref())
                     .map_err(|error| format!("invalid AppStream entity: {error}"))?;
-                append_text_fragment(&mut text_buffer, value.as_ref());
+                let path = stack.join("/");
+                if is_text_path(&path) {
+                    append_text_fragment(&mut text_buffer, value.as_ref());
+                }
             }
             Ok(Event::CData(event)) => {
                 let value = event
@@ -169,7 +172,10 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                         _ => return Err("unknown AppStream XML entity reference".into()),
                     }
                 };
-                append_text_fragment(&mut text_buffer, &value);
+                let path = stack.join("/");
+                if is_text_path(&path) {
+                    append_text_fragment(&mut text_buffer, &value);
+                }
             }
             Ok(Event::End(event)) => {
                 let value = std::mem::take(&mut text_buffer);
@@ -233,6 +239,23 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
         icon_url,
         screenshots,
     })
+}
+
+fn is_text_path(path: &str) -> bool {
+    matches!(
+        path,
+        "component/id"
+            | "component/name"
+            | "component/summary"
+            | "component/developer_name"
+            | "component/developer/name"
+            | "component/project_license"
+            | "component/url"
+            | "component/categories/category"
+            | "component/icons/icon"
+            | "component/screenshots/screenshot/image"
+            | "component/screenshots/screenshot/caption"
+    ) || path.starts_with("component/description/")
 }
 
 fn append_text_fragment(buffer: &mut String, fragment: &str) {
