@@ -46,19 +46,19 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 
 ## Phase 4 — AppImage support
 
-**Current status:** Initial local discovery, user-level desktop registration/unregistration, explicit launch, and file removal APIs are implemented. Discovery reads only the ELF/AppImage signature; it does not execute, mount, or extract the file. Embedded AppStream metadata, path-change monitoring, and real desktop integration testing remain.
+**Current status:** Local discovery, snapshot-based file change detection, user-level desktop registration/unregistration, explicit launch, and file removal APIs are implemented. Discovery reads only the ELF/AppImage signature; it does not execute, mount, or extract the file. Embedded AppStream metadata extraction and real KDE desktop integration testing remain.
 
 - [x] Add configurable local discovery using bounded directory traversal and AppImage format signatures.
 - [ ] Parse available AppStream metadata without executing files (requires a safe non-executing image inspection path).
 - [x] Add explicit, reversible user-level desktop registration and unregistration.
 - [x] Add explicit launch and file-removal operations (caller confirmation required).
-- [ ] Track file paths and detect moved or deleted files.
+- [x] Track file identity across discovery snapshots and detect additions, removals, renames, and in-place changes (cross-filesystem moves appear as remove + add).
 - [x] Document integrity and publisher-verification limitations.
 
 ## Phase 5 — Unified experience
 
 - [x] Add a source-aware catalog merge that preserves same-named packages from different sources.
-- [ ] Add categories and useful metadata presentation.
+- [x] Add a bounded AppStream metadata model/parser for descriptions, developer, license, homepage, categories, icon references, and screenshot URLs.\n- [ ] Connect AppStream records to Arch/Flatpak package identities and add source-specific metadata fallbacks.\n- [ ] Add categories and useful metadata presentation in the UI.
 - [ ] Add installed-library and update views.
 - [ ] Handle duplicates and source conflicts transparently.
 - [ ] Add accessibility, keyboard navigation, and localization.
