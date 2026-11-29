@@ -244,3 +244,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Reformatted the second AppImage validation error constructor and desktop filename expression in `core/src/appimage.rs`.
 - **Reason:** The next CI run (`46232875974`) passed Rust parsing but still found two rustfmt differences in the registration and unregistration paths. Clippy and tests were skipped.
 - **Verification:** Both remaining changes were committed. Another CI run is pending; no validation pass is claimed.
+
+
+### 2026-11-29 — Fix AppImage discovery Clippy warning
+- **Changed:** Replaced the case-insensitive comparator in `core/src/appimage.rs` with `sort_by_key`.
+- **Reason:** CI run `46232909782` passed formatting but Clippy rejected the comparator under `-D warnings` as `unnecessary_sort_by`. Tests were skipped.
+- **Verification:** The suggested `sort_by_key` correction was committed. A fresh CI run is pending; no complete validation pass is claimed.
