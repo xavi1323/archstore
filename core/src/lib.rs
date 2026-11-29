@@ -1,10 +1,10 @@
-//! Source-aware domain models for ArchStore.
-//!
-//! This crate intentionally contains no package-manager integration yet. It
-//! defines the identities and transaction data that source adapters can share
-//! without losing source-specific information.
+//! Source-aware domain models and read-only source adapters for ArchStore.
 
 use std::fmt;
+
+pub mod arch;
+pub mod aur;
+pub mod catalog;
 
 /// A software source supported or planned by ArchStore.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -32,8 +32,6 @@ impl fmt::Display for SoftwareSource {
 }
 
 /// Stable identity for an item within a specific software source.
-///
-/// Names are not globally unique. The source is therefore part of the key.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct SoftwareId {
     pub source: SoftwareSource,
@@ -43,10 +41,7 @@ pub struct SoftwareId {
 impl SoftwareId {
     #[must_use]
     pub fn new(source: SoftwareSource, native_id: impl Into<String>) -> Self {
-        Self {
-            source,
-            native_id: native_id.into(),
-        }
+        Self { source, native_id: native_id.into() }
     }
 }
 
@@ -69,9 +64,6 @@ pub enum InstalledState {
 }
 
 /// Minimal normalized software record.
-///
-/// Source-specific metadata should remain available in adapter-specific
-/// structures rather than being discarded during normalization.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SoftwareItem {
     pub id: SoftwareId,
@@ -114,9 +106,7 @@ pub struct PlannedChange {
     pub reason: Option<String>,
 }
 
-/// A source-specific transaction preview.
-///
-/// This is data for presentation and review, not an executable command.
+/// A source-specific transaction preview. This is data, not an executable command.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TransactionPlan {
     pub source: SoftwareSource,
@@ -128,12 +118,7 @@ pub struct TransactionPlan {
 impl TransactionPlan {
     #[must_use]
     pub fn new(source: SoftwareSource, scope: InstallScope) -> Self {
-        Self {
-            source,
-            scope,
-            changes: Vec::new(),
-            warnings: Vec::new(),
-        }
+        Self { source, scope, changes: Vec::new(), warnings: Vec::new() }
     }
 
     #[must_use]
@@ -150,7 +135,6 @@ mod tests {
     fn same_native_name_from_different_sources_has_distinct_identity() {
         let arch = SoftwareId::new(SoftwareSource::Arch, "example");
         let aur = SoftwareId::new(SoftwareSource::Aur, "example");
-
         assert_ne!(arch, aur);
     }
 
@@ -160,7 +144,6 @@ mod tests {
             SoftwareId::new(SoftwareSource::Flatpak, "org.example.App"),
             "Example App",
         );
-
         assert_eq!(item.installed_state, InstalledState::Unknown);
         assert_eq!(item.install_scope, InstallScope::Unknown);
     }
@@ -181,7 +164,6 @@ mod tests {
             target_version: Some("1.0.r12.gabcdef".into()),
             reason: Some("Requested by user".into()),
         });
-
         assert_eq!(plan.source, SoftwareSource::Aur);
         assert_eq!(plan.scope, InstallScope::User);
         assert_eq!(plan.changes.len(), 1);
