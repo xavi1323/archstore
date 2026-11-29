@@ -8,8 +8,8 @@ use std::io;
 use std::process::Command;
 
 use crate::{
-    metadata::MetadataCatalog, InstallScope, InstalledState, SoftwareId, SoftwareItem,
-    SoftwareSource,
+    InstallScope, InstalledState, SoftwareId, SoftwareItem, SoftwareSource,
+    metadata::MetadataCatalog,
 };
 
 /// Flatpak installation selected for a read-only query.
