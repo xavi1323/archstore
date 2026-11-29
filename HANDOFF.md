@@ -414,3 +414,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Corrected the remaining repeated writer-chain wrapping and one trailing-comma difference in `core/src/metadata.rs` reported by CI.
 - **Reason:** CI run `46238262935` passed earlier stages only as far as formatting and found three remaining formatting differences; Clippy and tests were skipped.
 - **Verification:** Formatting-only correction committed. Await a new run for the current source.
+
+
+### 2026-11-29 — Bound catalog file reads before allocation
+
+- **Changed:** Replaced unbounded `fs::read` for AppStream catalog files with file-size preflight plus a bounded `Read::take` read, retaining the existing compressed and decompressed size caps.
+- **Reason:** A post-read size check alone would still allow a very large local file to allocate excessive memory before rejection. The reader now enforces the cap during the read itself.
+- **Verification:** Source change committed. CI for the catalog loader is still running on the preceding commit; this change needs its own formatting, Clippy, and test run.
