@@ -63,7 +63,7 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
     let mut screenshots: Vec<MetadataScreenshot> = Vec::new();
     let mut active_screenshot: Option<usize> = None;
     let mut icon_type: Option<String> = None;
-    let mut screenshot_default = false;
+    let mut url_type: Option<String> = None;
 
     loop {
         match reader.read_event() {
@@ -88,6 +88,14 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                 }
                 if tag == "icon" && parent == "icons" {
                     icon_type = event.attributes().filter_map(Result::ok).find_map(|attribute| {
+                        (attribute.key.local_name().as_ref() == b"type")
+                            .then(|| attribute.decode_and_unescape_value(reader.decoder()).ok())
+                            .flatten()
+                            .map(|value| value.into_owned())
+                    });
+                }
+                if tag == "url" && parent == "component" {
+                    url_type = event.attributes().filter_map(Result::ok).find_map(|attribute| {
                         (attribute.key.local_name().as_ref() == b"type")
                             .then(|| attribute.decode_and_unescape_value(reader.decoder()).ok())
                             .flatten()
@@ -120,8 +128,10 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                     }
                     "component/project_license" => set_first(&mut license, value),
                     "component/url" => {
-                        // Homepage type is checked in the Start event below; URL text is handled there.
-                        if homepage.is_none() && is_safe_https_url(value) {
+                        if url_type.as_deref() == Some("homepage")
+                            && homepage.is_none()
+                            && is_safe_https_url(value)
+                        {
                             homepage = Some(value.to_owned());
                         }
                     }
@@ -166,6 +176,9 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                 }
                 if tag == "icon" {
                     icon_type = None;
+                }
+                if tag == "url" {
+                    url_type = None;
                 }
                 stack.pop();
             }
