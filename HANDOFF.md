@@ -261,10 +261,17 @@ Useful references already collected in `docs/RESEARCH.md` include:
 ### 2026-11-29 — Correct AppImage Exec escaping implementation after CI parse failure
 - **Changed:** Replaced the malformed generated match arm in `escape_exec_argument` with a complete character-by-character implementation in `core/src/appimage.rs`.
 - **Reason:** CI run `46233025844` stopped at parsing because the previous generated edit accidentally split the dollar-sign match arm. Formatting, Clippy, and tests were skipped.
-- **Verification:** The function was rewritten and fetched back for source inspection. A new CI run is pending; no validation pass is claimed.
+- **Verification:** The function was rewritten and fetched back for source inspection. GitHub Actions run `46233127611` passed formatting, Clippy, and workspace tests for commit `80130f0e1855c912b4e3c7f51e2b57078f2ff248`; 36 unit tests passed.
 
 
 ### 2026-11-29 — Remove orphaned AppImage escaping fragment
 - **Changed:** Removed an orphaned duplicate tail from `core/src/appimage.rs` after the AppImage test module.
 - **Reason:** CI run `46233085664` stopped at parsing with an unexpected closing delimiter. The new Exec-escaping function itself was intact, but a stale fragment from the previous replacement remained after the module.
-- **Verification:** The file was fetched back and its tail now ends at the test module's closing brace. A fresh CI run is pending.
+- **Verification:** The file was fetched back and its tail now ends at the test module's closing brace. GitHub Actions run `46233127611` passed formatting, Clippy, and workspace tests for commit `80130f0e1855c912b4e3c7f51e2b57078f2ff248`; 36 unit tests passed.
+
+
+### 2026-11-29 — Verify AppImage milestone CI and repository read-back
+- **Changed:** Updated this handoff's final AppImage verification status.
+- **Details:** GitHub Actions run `46233127611` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace` for commit `80130f0e1855c912b4e3c7f51e2b57078f2ff248`. The test suite reported 36 passed, 0 failed.
+- **Reason:** Replace the pending verification state with the actual CI result for the AppImage discovery, launch, registration, removal, and desktop escaping code.
+- **Verification:** The AppImage adapter and related project files were fetched back from `main`; CI passed all three checks. This does not substitute for testing against real AppImage binaries or a running KDE desktop.
