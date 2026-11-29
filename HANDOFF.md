@@ -201,4 +201,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Research:** Firecrawl retrieved the official Flatpak command reference confirming the `--show-permissions` and `--show-metadata` options.
 - **Reason:** Provide the source data needed for a future permissions review and explicit install-scope/permission-diff UI.
 - **Limitations:** Metadata is not yet parsed into a normalized permission model or compared against existing permissions. No live Flatpak command was run.
-- **Verification:** GitHub accepted the sequential source and documentation updates. The latest change requires a fresh CI run and final read-back; no test pass is claimed for this addition yet.
+- **Verification:** GitHub accepted the sequential source and documentation updates. The initial CI run for this addition stopped at rustfmt; Clippy and tests were skipped. The reported line-wrap correction has been applied to `core/src/flatpak.rs`. A new CI run is pending; no test pass is claimed for the permission-metadata addition yet.
+
+
+### 2026-11-29 — Apply Flatpak metadata helper formatting feedback
+- **Changed:** Reformatted the `remote_metadata` function signature in `core/src/flatpak.rs`.
+- **Reason:** GitHub Actions run `46231877842` stopped at rustfmt and identified this single line-wrap difference. Clippy and tests were skipped.
+- **Verification:** The formatting correction was committed. A new CI run and final read-back are pending; no full validation pass is claimed.
