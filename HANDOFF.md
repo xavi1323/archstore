@@ -384,7 +384,7 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Rewrote `docs/ROADMAP.md` to correct prior line-break corruption and record milestone 6 backend completion; updated `docs/ARCHITECTURE.md`, `docs/RESEARCH.md`, and `README.md` with cache loading, identity rules, and current limitations.
 - **Research:** Used Firecrawl to read the AppStream catalog specification, appstreamcli manual, Flatpak command reference, and CXX-Qt 0.10 documentation. ArchStore does not call appstreamcli refresh or Flatpak metadata refresh commands.
 - **Reason:** Complete the backend metadata path before beginning the Qt application milestone, without guessing identity from display names or refreshing metadata behind the user's back.
-- **Verification:** Source commits are present on `main`; GitHub read-back and CI for this batch are pending. The previous AppStream allowlist correction passed CI run `46237461383`; that run predates the catalog loader and adapter changes. No local build or real-system cache integration is claimed.
+- **Verification:** GitHub Actions run `46238415670` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace` for source commit `49d924da5d754a1801b239c3a5616bc5f7f1e47d`; 50 tests passed, 0 failed. This run includes the catalog loader, source adapters, and bounded file reads. It predates the later standalone-app CI formatting/manifest checks and does not validate the Qt app build or real-system cache discovery.
 
 ### 2026-11-29 — Start Qt 6 / Kirigami UI milestone 7
 
@@ -428,3 +428,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Applied the final rustfmt line-wrap correction to the file metadata error mapping in `core/src/metadata.rs`.
 - **Reason:** CI runs `46238374086` and `46238382368` both stopped at one formatting-only difference; Clippy and tests were skipped for those commits.
 - **Verification:** Formatting correction committed. A fresh CI run is required for the bounded-read implementation.
+
+
+### 2026-11-29 — Add standalone Qt app checks to CI
+
+- **Changed:** Updated `.github/workflows/ci.yml` to run rustfmt against `app/Cargo.toml` and validate its standalone Cargo manifest without requiring Qt system libraries.
+- **Reason:** The Qt application is deliberately outside the default workspace. Its Rust formatting and package manifest should still be checked automatically, even though a real Qt/Kirigami build requires a host with those libraries installed.
+- **Verification:** Workflow change committed. The next CI run will validate both new checks; the application has not been compiled or launched.
