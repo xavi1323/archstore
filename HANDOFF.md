@@ -162,3 +162,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Reformatted `core/src/srcinfo.rs` and made metadata test comparisons explicitly compare string slices.
 - **Reason:** The first GitHub Actions run for the parser stopped at rustfmt before Clippy or tests. Apply formatting and reduce ambiguity in test types.
 - **Verification:** The failing run identified formatting differences only; Clippy and tests were skipped. The formatting fixes were committed and are awaiting a fresh CI result.
+
+### 2026-11-29 — Add AUR SRCINFO retrieval helper
+- **Changed:** Added `AurClient::fetch_srcinfo` in `core/src/aur.rs` and documented it in `docs/RESEARCH.md`.
+- **Details:** Provides a typed convenience entry point for retrieving the official AUR cgit `.SRCINFO` plain-text file through the existing fixed-host, path-validation, timeout, and 1 MiB response-limit implementation.
+- **Reason:** Connect the AUR source adapter directly to the new inert metadata parser while keeping network retrieval and parsing separate.
+- **Verification:** GitHub accepted both sequential commits. CI is running for the parser and retrieval changes; no pass is claimed yet.
