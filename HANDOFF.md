@@ -65,8 +65,8 @@ The working estimate is 12 major milestones. These are planning milestones, not 
 - [~] 3. AUR integration — read-only search and package-info lookup implemented; PKGBUILD review and unprivileged build preparation remain.
 - [~] 4. Flatpak integration — read-only remotes, installed refs, and scoped search are implemented; permission review, UI, real-installation validation, and all mutation workflows remain.
 - [~] 5. AppImage integration — signature-based discovery, explicit launch, reversible user-level desktop registration/unregistration, guarded file removal, and snapshot-based path reconciliation implemented; embedded AppStream extraction and real KDE integration testing remain.
-- [~] 6. Metadata and screenshots — shared AppStream metadata model/parser and screenshot URL extraction implemented; source-to-component matching, source-specific fallbacks, UI presentation, and screenshot loading remain.
-- [ ] 7. Qt 6 / Kirigami interface — implement the native KDE application.
+- [x] 6. Metadata and screenshots — bounded AppStream component/catalog parsing, gzip cache loading, exact Arch package and full Flatpak-ref matching, source-aware enrichment helpers, and screenshot URL extraction implemented; UI presentation and consent-based image loading remain in milestone 7.
+- [~] 7. Qt 6 / Kirigami interface — standalone CXX-Qt 0.10 Rust/QML app crate, Kirigami Discover shell, and initial QObject bridge are present; live adapter search and remaining views are not wired.
 - [ ] 8. Installation and removal — safe previews, confirmations, and transaction execution.
 - [ ] 9. Updates manager — detect and manage updates across supported sources.
 - [ ] 10. Permissions and security — privilege boundaries, locks, and safe operations.
@@ -75,7 +75,7 @@ The working estimate is 12 major milestones. These are planning milestones, not 
 
 ## Immediate next task
 
-Continue milestones 5–6: validate the new AppImage snapshot reconciliation and AppStream parser in CI; connect source metadata to stable package identities; investigate a reviewed, non-executing AppImage SquashFS inspection path; and test desktop integration on a real Arch/KDE environment when available. Keep AppImage launch and deletion behind explicit user confirmation; do not add system-wide desktop integration or execute AppImages for metadata extraction.
+Continue milestone 7: build and run the standalone `app/` crate on an Arch/KDE host with Qt 6 and Kirigami installed; fix any CXX-Qt/QML integration issues; then connect the Discover search UI to asynchronous Rust source adapters. Add result cards and detail views that present source provenance, installation scope, AppStream categories, licenses, icons, and screenshots with bounded, user-consented image loading. Do not wire install/remove actions until safe transaction previews and privilege boundaries are designed. Keep AppImage launch and deletion behind explicit user confirmation; do not execute AppImages for metadata extraction.
 
 Useful references already collected in `docs/RESEARCH.md` include:
 - https://man.archlinux.org/man/pacman.8.en
@@ -375,3 +375,21 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Added `component/pkgname` and `component/bundles/bundle` to the AppStream parser's bounded text-path allowlist.
 - **Reason:** CI run `46237384221` passed formatting and Clippy but exposed two failing tests: the new identity fields were handled by the value router but were not yet permitted into its text accumulator. This change closes that gap.
 - **Verification:** Source correction committed; a fresh CI run is required. The previous run had 43 passing tests and 2 failing identity-mapping tests; no full pass is claimed.
+
+
+### 2026-11-29 — Complete AppStream catalog loading and source enrichment (milestone 6)
+
+- **Changed:** Extended `core/src/metadata.rs` with a bounded multi-component `MetadataCatalog`, plain XML and gzip file loading, conventional system/per-user cache discovery, exact package/ref indexes, and ambiguity rejection. Added file, decompression, combined-input, component-count, traversal-depth, traversal-entry, and discovered-file limits.
+- **Changed:** Updated `core/Cargo.toml` with `flate2`; added `arch::search_with_metadata` for exact Arch package enrichment; added `flatpak::installed_items_with_metadata` for installed applications matched by complete Flatpak ref. Source-provided summaries remain authoritative and AppStream fills missing summaries.
+- **Changed:** Rewrote `docs/ROADMAP.md` to correct prior line-break corruption and record milestone 6 backend completion; updated `docs/ARCHITECTURE.md`, `docs/RESEARCH.md`, and `README.md` with cache loading, identity rules, and current limitations.
+- **Research:** Used Firecrawl to read the AppStream catalog specification, appstreamcli manual, Flatpak command reference, and CXX-Qt 0.10 documentation. ArchStore does not call appstreamcli refresh or Flatpak metadata refresh commands.
+- **Reason:** Complete the backend metadata path before beginning the Qt application milestone, without guessing identity from display names or refreshing metadata behind the user's back.
+- **Verification:** Source commits are present on `main`; GitHub read-back and CI for this batch are pending. The previous AppStream allowlist correction passed CI run `46237461383`; that run predates the catalog loader and adapter changes. No local build or real-system cache integration is claimed.
+
+### 2026-11-29 — Start Qt 6 / Kirigami UI milestone 7
+
+- **Changed:** Added standalone `app/Cargo.toml`, `app/build.rs`, `app/src/main.rs`, `app/src/backend.rs`, and `app/qml/Main.qml`. The crate uses CXX-Qt 0.10, embeds a QML module, exposes a Rust QObject, and renders an initial Kirigami Discover shell with source labels and placeholder Installed/Updates navigation.
+- **Changed:** Added `app/README.md` with Arch build prerequisites and explicit limitations; updated root `README.md`, `docs/ARCHITECTURE.md`, and `docs/ROADMAP.md`.
+- **Reason:** Begin the native Qt/QML frontend after the metadata backend milestone. The app crate is intentionally standalone so default core CI does not require Qt/Kirigami system packages.
+- **Limitations:** Search only updates a status message. It does not call the package adapters, perform transactions, or refresh metadata. The Qt app has not yet been built or run on a real Arch/KDE host.
+- **Verification:** GitHub accepted the sequential file commits. Read-back and the latest core CI are pending. Do not claim the Qt app builds until it is built on a Qt/Kirigami host.
