@@ -62,7 +62,6 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
     }
 
     let mut reader = Reader::from_str(xml);
-    reader.config_mut().trim_text(true);
     let mut stack: Vec<String> = Vec::new();
     let mut text_buffer = String::new();
     let mut component_id = None;
