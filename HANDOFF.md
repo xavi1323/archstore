@@ -296,3 +296,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Applied the final rustfmt change to the `AppImageChange` enum in `core/src/appimage.rs`. The AppStream parser formatting reported in run `46234475982` was also corrected in the prior commit.
 - **Reason:** The first two replacement CI runs still found one formatting difference in each changed Rust source file; this final AppImage adjustment resolves the remaining reported difference.
 - **Verification:** GitHub Actions run `46234519595` is running against the latest AppImage source commit. Earlier failures stopped at formatting only; Clippy and tests were skipped. Await the latest run before claiming validation.
+
+
+### 2026-11-29 — Fix quick-xml entity reference match types
+- **Changed:** Updated the predefined XML entity match arms in `core/src/metadata.rs` to compare byte strings, matching quick-xml's `BytesRef::as_ref()` API.
+- **Reason:** GitHub Actions run `46234535142` passed formatting but compilation failed with five type mismatches because `BytesRef::as_ref()` returns `&[u8]`, not `&str`.
+- **Verification:** The source correction is committed. A new CI run is pending; Clippy and tests have not passed yet.
