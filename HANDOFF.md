@@ -302,3 +302,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Updated the predefined XML entity match arms in `core/src/metadata.rs` to compare byte strings, matching quick-xml's `BytesRef::as_ref()` API.
 - **Reason:** GitHub Actions run `46234535142` passed formatting but compilation failed with five type mismatches because `BytesRef::as_ref()` returns `&[u8]`, not `&str`.
 - **Verification:** The source correction is committed. A new CI run is pending; Clippy and tests have not passed yet.
+
+
+### 2026-11-29 — Optimize AppImage snapshot reconciliation
+- **Changed:** Replaced nested linear searches in `core/src/appimage.rs` with hash maps keyed by device/inode identity and canonical path.
+- **Reason:** Discovery is capped at 10,000 files; a quadratic reconciliation pass could otherwise require roughly 100 million comparisons at the cap. The indexed implementation is expected linear time.
+- **Verification:** Source committed; CI run for this change is pending. No new test or lint pass is claimed yet.
