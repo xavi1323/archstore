@@ -55,7 +55,7 @@ fn parse_search_output(output: &str) -> Vec<ArchSearchResult> {
     let mut current: Option<ArchSearchResult> = None;
 
     for line in output.lines() {
-        if !line.starts_with(char::is_whitespace) && !line.trim().is_empty() {
+        if !line.chars().next().is_some_and(char::is_whitespace) && !line.trim().is_empty() {
             if let Some(result) = current.take() {
                 results.push(result);
             }
