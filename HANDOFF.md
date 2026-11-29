@@ -320,3 +320,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Added a path allowlist in `core/src/metadata.rs` so the XML text buffer only accumulates content from supported AppStream fields and description descendants.
 - **Reason:** Avoid allowing irrelevant formatting whitespace elsewhere in an otherwise valid XML document to consume the bounded text buffer before useful metadata is parsed.
 - **Verification:** Source committed; CI for this parser hardening is pending.
+
+
+### 2026-11-29 — Add AppStream whitespace regression test
+- **Changed:** Added a regression test in `core/src/metadata.rs` proving large unrelated formatting whitespace does not exhaust the bounded metadata text buffer before component identity is read.
+- **Reason:** Lock in the field-path filtering added to the AppStream parser.
+- **Verification:** Test committed; CI for the latest source and handoff commits is pending.
