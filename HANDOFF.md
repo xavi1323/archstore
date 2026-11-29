@@ -346,3 +346,11 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Details:** GitHub Actions run `46234891727` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace` for commit `556dd0e198bb7866cd24e4d76a5ad099e06bf8dc`; 43 tests passed, 0 failed.
 - **Reason:** Confirm that the handoff documenting the new metadata model, parser hardening, and AppImage reconciliation also passed the repository checks.
 - **Verification:** All changed source, roadmap, research, security, and handoff files were fetched back from `main`. CI passed all three checks. This does not verify real AppImage extraction or KDE desktop integration.
+
+
+### 2026-11-29 — Add exact AppStream source identity matching
+
+- **Changed:** Extended `core/src/metadata.rs` to parse bounded distro `<pkgname>` mappings and exact `<bundle type="flatpak">` refs. Added strict identifier validation, duplicate suppression, exact-match predicates, and source-aware attachment helpers. Arch attachment requires an Arch item with the same native package ID; Flatpak attachment requires the complete native ref. AUR is not implicitly matched to Arch package metadata.
+- **Changed:** Updated `docs/ROADMAP.md` to distinguish completed exact-identity matching from the still-pending AppStream catalog loading/source-adapter integration. Updated `docs/RESEARCH.md` with the AppStream catalog specification and Arch `appstreamcli` reference.
+- **Reason:** AppStream component IDs and display names are not sufficient to map records safely to package-manager identities. Catalog package names and full Flatpak refs provide explicit matching keys.
+- **Verification:** GitHub accepted the sequential metadata, roadmap, research, and handoff commits. Files still require read-back and CI. No local compile, test, or real-system catalog integration is claimed. ArchStore does not refresh AppStream metadata or automatically enrich adapter results yet.
