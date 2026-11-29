@@ -425,6 +425,17 @@ mod tests {
     }
 
     #[test]
+    fn unrelated_xml_whitespace_does_not_consume_field_limit() {
+        let whitespace = " ".repeat(MAX_TEXT_BYTES + 100);
+        let xml = format!(
+            "<component>{whitespace}<id>x</id><name>Editor</name></component>"
+        );
+        let parsed = parse_appstream_component(&xml).unwrap();
+        assert_eq!(parsed.component_id, "x");
+        assert_eq!(parsed.name, "Editor");
+    }
+
+    #[test]
     fn description_limit_does_not_split_utf8_characters() {
         let text = "é".repeat(20_000);
         let xml = format!(
