@@ -50,7 +50,7 @@ This document records primary references that inform the proposed design. It is 
 ## Implementation notes (2026-11-29)
 
 - Initial official-repository search currently invokes `pacman -Ss --color never` without shell interpolation. This is read-only and uses the host's configured repositories, but it is a deliberate CLI bridge, not the planned direct libalpm adapter. It does not synchronize databases.
-- AUR search and exact-name package info use the official RPC v5 endpoints with a bounded HTTP timeout. Info batches are capped at 200 package names.
+- AUR search and exact-name package info use the official RPC v5 endpoints with a bounded HTTP timeout. Info batches are capped at 200 package names and 4,000 encoded URI bytes, below the documented server URI limit.
 - AUR PKGBUILD retrieval uses the fixed official cgit plain-file endpoint, validates package-base names, and caps the response at 1 MiB. The result is returned as text only; ArchStore does not parse it as commands or execute it.
 - The shared catalog deduplicates only identical `(source, native_id)` identities, preserving same-named packages from separate sources.
 
