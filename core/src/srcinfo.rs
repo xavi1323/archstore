@@ -7,10 +7,29 @@ use std::collections::BTreeMap;
 
 const MAX_SRCINFO_BYTES: usize = 1024 * 1024;
 const MULTI_VALUE_KEYS: &[&str] = &[
-    "arch", "backup", "checkdepends", "conflicts", "depends", "groups", "license",
-    "makedepends", "optdepends", "options", "provides", "replaces", "source",
-    "validpgpkeys", "b2sums", "cksum", "md5sums", "sha1sums", "sha224sums",
-    "sha256sums", "sha384sums", "sha512sums", "noextract",
+    "arch",
+    "backup",
+    "checkdepends",
+    "conflicts",
+    "depends",
+    "groups",
+    "license",
+    "makedepends",
+    "optdepends",
+    "options",
+    "provides",
+    "replaces",
+    "source",
+    "validpgpkeys",
+    "b2sums",
+    "cksum",
+    "md5sums",
+    "sha1sums",
+    "sha224sums",
+    "sha256sums",
+    "sha384sums",
+    "sha512sums",
+    "noextract",
 ];
 
 /// Parsed `.SRCINFO` document with shared package-base metadata and split packages.
@@ -87,7 +106,9 @@ pub fn parse_srcinfo(input: &str) -> Result<SrcInfo, String> {
         match key {
             "pkgbase" => {
                 if package_base.is_some() || section.is_some() {
-                    return Err(format!("line {line_number}: duplicate or misplaced pkgbase"));
+                    return Err(format!(
+                        "line {line_number}: duplicate or misplaced pkgbase"
+                    ));
                 }
                 validate_name(value, "pkgbase", line_number)?;
                 package_base = Some(value.to_owned());
@@ -257,13 +278,14 @@ pkgname = sample-docs
         assert_eq!(parsed.packages[0].value("pkgver"), Some("2.0"));
         assert_eq!(parsed.packages[0].value("pkgdesc"), Some("Main package"));
         assert_eq!(
-            parsed.packages[0].values("depends"),
+            parsed.packages[0]
+                .values("depends")
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
             ["glibc", "openssl"]
         );
-        assert_eq!(
-            parsed.packages[1].values("depends"),
-            [] as [&str; 0]
-        );
+        assert!(parsed.packages[1].values("depends").is_empty());
         assert_eq!(parsed.packages[1].value("license"), Some("CC-BY-4.0"));
     }
 
