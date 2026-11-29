@@ -7,8 +7,15 @@
 
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
+use quick_xml::Writer;
+use std::collections::HashMap;
+use std::fs;
+use std::io::{Read, Take};
+use std::path::{Path, PathBuf};
 
-use crate::SoftwareItem;
+use flate2::read::GzDecoder;
+
+use crate::{SoftwareItem, SoftwareSource};
 
 const MAX_APPSTREAM_BYTES: usize = 2 * 1024 * 1024;
 const MAX_TEXT_BYTES: usize = 32 * 1024;
@@ -92,6 +99,246 @@ impl SoftwareMetadata {
             item.summary = self.summary.clone();
         }
         item.metadata = Some(self);
+    }
+}
+
+
+const MAX_CATALOG_BYTES: usize = 32 * 1024 * 1024;
+const MAX_CATALOG_FILES: usize = 256;
+const MAX_CATALOG_COMPONENTS: usize = 20_000;
+const MAX_CATALOG_DISCOVERY_DEPTH: usize = 5;
+
+/// Read-only index of locally cached AppStream components.
+///
+/// Package and Flatpak mappings are exact catalog identities. Ambiguous
+/// mappings are deliberately not selected.
+#[derive(Clone, Debug, Default)]
+pub struct MetadataCatalog {
+    components: Vec<SoftwareMetadata>,
+    arch_packages: HashMap<String, Vec<usize>>,
+    flatpak_refs: HashMap<String, Vec<usize>>,
+}
+
+impl MetadataCatalog {
+    /// Parse a complete AppStream catalog XML document.
+    pub fn from_xml(xml: &str) -> Result<Self, String> {
+        if xml.len() > MAX_CATALOG_BYTES {
+            return Err("AppStream catalog exceeds the 32 MiB size limit".into());
+        }
+
+        let mut reader = Reader::from_str(xml);
+        let mut writer: Option<Writer<Vec<u8>>> = None;
+        let mut component_depth = 0_usize;
+        let mut catalog = Self::default();
+
+        loop {
+            let event = reader
+                .read_event()
+                .map_err(|error| format!("invalid AppStream catalog XML: {error}"))?;
+            match &event {
+                Event::DocType(_) | Event::PI(_) => {
+                    return Err("AppStream catalog DTDs and processing instructions are rejected".into());
+                }
+                Event::Start(start)
+                    if writer.is_none() && start.local_name().as_ref() == b"component" =>
+                {
+                    writer = Some(Writer::new(Vec::new()));
+                    component_depth = 1;
+                    writer.as_mut().expect("writer was just created")
+                        .write_event(event.into_owned())
+                        .map_err(|error| format!("invalid AppStream component: {error}"))?;
+                }
+                Event::Start(_) if writer.is_some() => {
+                    component_depth += 1;
+                    writer.as_mut().expect("active component writer")
+                        .write_event(event.into_owned())
+                        .map_err(|error| format!("invalid AppStream component: {error}"))?;
+                }
+                Event::End(end) if writer.is_some() => {
+                    writer.as_mut().expect("active component writer")
+                        .write_event(event.into_owned())
+                        .map_err(|error| format!("invalid AppStream component: {error}"))?;
+                    component_depth = component_depth.saturating_sub(1);
+                    if component_depth == 0 {
+                        let bytes = writer.take().expect("active component writer").into_inner();
+                        let component = String::from_utf8(bytes)
+                            .map_err(|error| format!("AppStream component is not UTF-8: {error}"))?;
+                        let metadata = parse_appstream_component(&component)?;
+                        catalog.push(metadata);
+                        if catalog.components.len() > MAX_CATALOG_COMPONENTS {
+                            return Err("AppStream catalog exceeds the 20,000 component limit".into());
+                        }
+                    }
+                }
+                Event::Eof => break,
+                _ if writer.is_some() => {
+                    writer.as_mut().expect("active component writer")
+                        .write_event(event.into_owned())
+                        .map_err(|error| format!("invalid AppStream component: {error}"))?;
+                }
+                _ => {}
+            }
+        }
+
+        if writer.is_some() {
+            return Err("AppStream catalog ended inside a component".into());
+        }
+        Ok(catalog)
+    }
+
+    /// Load plain XML or gzip-compressed XML catalogs from explicit paths.
+    pub fn load_files(paths: &[PathBuf]) -> Result<Self, String> {
+        if paths.len() > MAX_CATALOG_FILES {
+            return Err("too many AppStream catalog files (maximum 256)".into());
+        }
+        let mut catalog = Self::default();
+        let mut total_bytes = 0_usize;
+
+        for path in paths {
+            let compressed = fs::read(path)
+                .map_err(|error| format!("cannot read AppStream catalog {}: {error}", path.display()))?;
+            if compressed.len() > MAX_CATALOG_BYTES {
+                return Err(format!("AppStream catalog {} exceeds the 32 MiB file limit", path.display()));
+            }
+            let is_gzip = path.extension().is_some_and(|extension| extension == "gz");
+            let bytes = if is_gzip {
+                let decoder = GzDecoder::new(compressed.as_slice());
+                let mut bounded: Take<GzDecoder<&[u8]>> = decoder.take((MAX_CATALOG_BYTES + 1) as u64);
+                let mut output = Vec::new();
+                bounded.read_to_end(&mut output)
+                    .map_err(|error| format!("cannot decompress AppStream catalog {}: {error}", path.display()))?;
+                output
+            } else {
+                compressed
+            };
+            if bytes.len() > MAX_CATALOG_BYTES || total_bytes.saturating_add(bytes.len()) > MAX_CATALOG_BYTES * 4 {
+                return Err("combined AppStream catalogs exceed the 128 MiB decompressed limit".into());
+            }
+            total_bytes += bytes.len();
+            let xml = std::str::from_utf8(&bytes)
+                .map_err(|error| format!("AppStream catalog {} is not UTF-8: {error}", path.display()))?;
+            let parsed = Self::from_xml(xml)?;
+            for component in parsed.components {
+                catalog.push(component);
+                if catalog.components.len() > MAX_CATALOG_COMPONENTS {
+                    return Err("combined AppStream catalogs exceed the 20,000 component limit".into());
+                }
+            }
+        }
+        Ok(catalog)
+    }
+
+    /// Discover conventional system and per-user cached AppStream catalog roots.
+    /// Traversal is bounded and never follows symlinks.
+    pub fn discover_system_files() -> Vec<PathBuf> {
+        let mut roots = vec![
+            PathBuf::from("/var/cache/swcatalog/xml"),
+            PathBuf::from("/usr/share/swcatalog/xml"),
+            PathBuf::from("/var/lib/flatpak/appstream"),
+        ];
+        if let Some(data_home) = std::env::var_os("XDG_DATA_HOME") {
+            roots.push(PathBuf::from(data_home).join("flatpak/appstream"));
+        } else if let Some(home) = std::env::var_os("HOME") {
+            roots.push(PathBuf::from(home).join(".local/share/flatpak/appstream"));
+        }
+
+        let mut files = Vec::new();
+        for root in roots {
+            collect_catalog_files(&root, 0, &mut files);
+            if files.len() >= MAX_CATALOG_FILES {
+                break;
+            }
+        }
+        files.sort();
+        files.dedup();
+        files.truncate(MAX_CATALOG_FILES);
+        files
+    }
+
+    /// Load catalogs from conventional Arch/AppStream and Flatpak cache locations.
+    pub fn load_system() -> Result<Self, String> {
+        Self::load_files(&Self::discover_system_files())
+    }
+
+    /// Return metadata only when exactly one catalog component maps this package.
+    #[must_use]
+    pub fn arch_package(&self, package_name: &str) -> Option<&SoftwareMetadata> {
+        let indices = self.arch_packages.get(package_name)?;
+        (indices.len() == 1).then(|| &self.components[indices[0]])
+    }
+
+    /// Return metadata only when exactly one component declares this full Flatpak ref.
+    #[must_use]
+    pub fn flatpak_ref(&self, reference: &str) -> Option<&SoftwareMetadata> {
+        let indices = self.flatpak_refs.get(reference)?;
+        (indices.len() == 1).then(|| &self.components[indices[0]])
+    }
+
+    /// Enrich an Arch repository item using its exact native package name.
+    pub fn enrich_arch_item(&self, item: &mut SoftwareItem) -> bool {
+        if item.id.source != SoftwareSource::Arch {
+            return false;
+        }
+        let Some(metadata) = self.arch_package(&item.id.native_id) else {
+            return false;
+        };
+        metadata.clone().attach_to(item);
+        true
+    }
+
+    /// Enrich an installed Flatpak item using its complete native ref.
+    pub fn enrich_flatpak_item(&self, item: &mut SoftwareItem) -> bool {
+        if item.id.source != SoftwareSource::Flatpak {
+            return false;
+        }
+        let Some(metadata) = self.flatpak_ref(&item.id.native_id) else {
+            return false;
+        };
+        metadata.clone().attach_to(item);
+        true
+    }
+
+    fn push(&mut self, metadata: SoftwareMetadata) {
+        let index = self.components.len();
+        for package in &metadata.package_names {
+            self.arch_packages.entry(package.clone()).or_default().push(index);
+        }
+        for reference in &metadata.flatpak_refs {
+            self.flatpak_refs.entry(reference.clone()).or_default().push(index);
+        }
+        self.components.push(metadata);
+    }
+
+    /// Number of parsed components, including components without source mappings.
+    #[must_use]
+    pub fn component_count(&self) -> usize {
+        self.components.len()
+    }
+}
+
+fn collect_catalog_files(directory: &Path, depth: usize, files: &mut Vec<PathBuf>) {
+    if depth > MAX_CATALOG_DISCOVERY_DEPTH || files.len() >= MAX_CATALOG_FILES {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(directory) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if files.len() >= MAX_CATALOG_FILES {
+            break;
+        }
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if file_type.is_dir() {
+            collect_catalog_files(&entry.path(), depth + 1, files);
+        } else if file_type.is_file() {
+            let path = entry.path();
+            let name = path.file_name().and_then(|name| name.to_str()).unwrap_or("");
+            if name.ends_with(".xml") || name.ends_with(".xml.gz") {
+                files.push(path);
+            }
+        }
     }
 }
 
@@ -515,6 +762,36 @@ mod tests {
         assert_eq!(parsed.screenshots.len(), 1);
         assert!(parsed.screenshots[0].is_default);
         assert_eq!(parsed.screenshots[0].caption.as_deref(), Some("Main view"));
+    }
+
+    #[test]
+    fn loads_multiple_components_and_builds_exact_source_indexes() {
+        let xml = r#"<components>
+          <component type="desktop-application"><id>org.example.Editor</id><name>Editor</name><pkgname>editor</pkgname></component>
+          <component type="desktop-application"><id>org.example.Paint</id><name>Paint</name><pkgname>paint</pkgname><bundles><bundle type="flatpak">app/org.example.Paint/x86_64/stable</bundle></bundles></component>
+        </components>"#;
+        let catalog = MetadataCatalog::from_xml(xml).unwrap();
+        assert_eq!(catalog.component_count(), 2);
+        assert_eq!(catalog.arch_package("editor").unwrap().component_id, "org.example.Editor");
+        assert_eq!(catalog.flatpak_ref("app/org.example.Paint/x86_64/stable").unwrap().component_id, "org.example.Paint");
+        assert!(catalog.arch_package("Editor").is_none());
+    }
+
+    #[test]
+    fn refuses_ambiguous_source_identity_mappings() {
+        let xml = r#"<components>
+          <component><id>org.example.One</id><name>One</name><pkgname>shared</pkgname></component>
+          <component><id>org.example.Two</id><name>Two</name><pkgname>shared</pkgname></component>
+        </components>"#;
+        let catalog = MetadataCatalog::from_xml(xml).unwrap();
+        assert!(catalog.arch_package("shared").is_none());
+    }
+
+    #[test]
+    fn catalog_rejects_dtds_and_oversized_input() {
+        assert!(MetadataCatalog::from_xml("<!DOCTYPE components><components/>").is_err());
+        let oversized = " ".repeat(MAX_CATALOG_BYTES + 1);
+        assert!(MetadataCatalog::from_xml(&oversized).is_err());
     }
 
     #[test]
