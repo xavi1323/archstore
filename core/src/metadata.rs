@@ -88,12 +88,13 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                 if tag == "screenshot" && parent == "screenshots" {
                     active_screenshot = None;
                     if screenshots.len() < MAX_SCREENSHOTS {
-                        let is_default = event.attributes().filter_map(Result::ok).any(|attribute| {
-                            attribute.key.local_name().as_ref() == b"type"
-                                && attribute
-                                    .decode_and_unescape_value(reader.decoder())
-                                    .is_ok_and(|value| value.as_ref() == "default")
-                        });
+                        let is_default =
+                            event.attributes().filter_map(Result::ok).any(|attribute| {
+                                attribute.key.local_name().as_ref() == b"type"
+                                    && attribute
+                                        .decode_and_unescape_value(reader.decoder())
+                                        .is_ok_and(|value| value.as_ref() == "default")
+                            });
                         screenshots.push(MetadataScreenshot {
                             url: String::new(),
                             caption: None,
@@ -103,40 +104,53 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
                     }
                 }
                 if tag == "icon" && parent == "icons" {
-                    icon_type = event.attributes().filter_map(Result::ok).find_map(|attribute| {
-                        (attribute.key.local_name().as_ref() == b"type")
-                            .then(|| attribute.decode_and_unescape_value(reader.decoder()).ok())
-                            .flatten()
-                            .map(|value| value.into_owned())
-                    });
+                    icon_type = event
+                        .attributes()
+                        .filter_map(Result::ok)
+                        .find_map(|attribute| {
+                            (attribute.key.local_name().as_ref() == b"type")
+                                .then(|| attribute.decode_and_unescape_value(reader.decoder()).ok())
+                                .flatten()
+                                .map(|value| value.into_owned())
+                        });
                 }
                 if tag == "image" && parent == "screenshot" {
-                    image_type = event.attributes().filter_map(Result::ok).find_map(|attribute| {
-                        (attribute.key.local_name().as_ref() == b"type")
-                            .then(|| attribute.decode_and_unescape_value(reader.decoder()).ok())
-                            .flatten()
-                            .map(|value| value.into_owned())
-                    });
+                    image_type = event
+                        .attributes()
+                        .filter_map(Result::ok)
+                        .find_map(|attribute| {
+                            (attribute.key.local_name().as_ref() == b"type")
+                                .then(|| attribute.decode_and_unescape_value(reader.decoder()).ok())
+                                .flatten()
+                                .map(|value| value.into_owned())
+                        });
                 }
                 if tag == "url" && parent == "component" {
-                    url_type = event.attributes().filter_map(Result::ok).find_map(|attribute| {
-                        (attribute.key.local_name().as_ref() == b"type")
-                            .then(|| attribute.decode_and_unescape_value(reader.decoder()).ok())
-                            .flatten()
-                            .map(|value| value.into_owned())
-                    });
+                    url_type = event
+                        .attributes()
+                        .filter_map(Result::ok)
+                        .find_map(|attribute| {
+                            (attribute.key.local_name().as_ref() == b"type")
+                                .then(|| attribute.decode_and_unescape_value(reader.decoder()).ok())
+                                .flatten()
+                                .map(|value| value.into_owned())
+                        });
                 }
                 stack.push(tag);
             }
             Ok(Event::Empty(_)) => {}
             Ok(Event::Text(event)) => {
-                let decoded = event.decode().map_err(|error| format!("invalid AppStream text: {error}"))?;
+                let decoded = event
+                    .decode()
+                    .map_err(|error| format!("invalid AppStream text: {error}"))?;
                 let value = quick_xml::escape::unescape(decoded.as_ref())
                     .map_err(|error| format!("invalid AppStream entity: {error}"))?;
                 append_text_fragment(&mut text_buffer, value.as_ref());
             }
             Ok(Event::CData(event)) => {
-                let value = event.decode().map_err(|error| format!("invalid AppStream CDATA: {error}"))?;
+                let value = event
+                    .decode()
+                    .map_err(|error| format!("invalid AppStream CDATA: {error}"))?;
                 append_text_fragment(&mut text_buffer, value.as_ref());
             }
             Ok(Event::GeneralRef(event)) => {
@@ -202,7 +216,8 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
         }
     }
 
-    let component_id = component_id.ok_or_else(|| "AppStream component is missing its ID".to_owned())?;
+    let component_id =
+        component_id.ok_or_else(|| "AppStream component is missing its ID".to_owned())?;
     let name = name.ok_or_else(|| "AppStream component is missing its name".to_owned())?;
     screenshots.retain(|screenshot| !screenshot.url.is_empty());
     Ok(SoftwareMetadata {
@@ -219,7 +234,6 @@ pub fn parse_appstream_component(xml: &str) -> Result<SoftwareMetadata, String> 
         screenshots,
     })
 }
-
 
 fn append_text_fragment(buffer: &mut String, fragment: &str) {
     let remaining = MAX_TEXT_BYTES.saturating_sub(buffer.len());
@@ -329,7 +343,9 @@ fn set_first(target: &mut Option<String>, value: &str) {
 fn is_safe_https_url(value: &str) -> bool {
     value.starts_with("https://")
         && value.len() <= 4096
-        && !value.chars().any(|character| character.is_control() || character.is_whitespace())
+        && !value
+            .chars()
+            .any(|character| character.is_control() || character.is_whitespace())
 }
 
 #[cfg(test)]
@@ -376,7 +392,9 @@ mod tests {
 
     #[test]
     fn rejects_missing_identity_and_dtds() {
-        assert!(parse_appstream_component("<component><name>Only name</name></component>").is_err());
+        assert!(
+            parse_appstream_component("<component><name>Only name</name></component>").is_err()
+        );
         assert!(parse_appstream_component("<!DOCTYPE component [<!ENTITY x 'bad'>]><component><id>x</id><name>&x;</name></component>").is_err());
     }
 
@@ -393,6 +411,11 @@ mod tests {
     #[test]
     fn ignores_non_https_image_urls() {
         let xml = r#"<component><id>x</id><name>X</name><screenshots><screenshot><image>http://example.org/a.png</image></screenshot></screenshots></component>"#;
-        assert!(parse_appstream_component(xml).unwrap().screenshots.is_empty());
+        assert!(
+            parse_appstream_component(xml)
+                .unwrap()
+                .screenshots
+                .is_empty()
+        );
     }
 }
