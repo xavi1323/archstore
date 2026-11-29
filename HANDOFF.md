@@ -290,3 +290,9 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Changed:** Refined `core/src/metadata.rs` to accumulate text fragments across XML entity references, decode the five predefined XML entities and numeric character references, accept CDATA, reject unknown named entities, and preserve whitespace around entity-separated text. Applied rustfmt corrections to `core/src/appimage.rs` and `core/src/metadata.rs`.
 - **Reason:** Ensure AppStream values such as names and summaries containing ampersands are not truncated, and resolve the exact formatting differences reported by CI.
 - **Verification:** CI run `46234420430` failed only at `cargo fmt --all -- --check`; Clippy and tests were skipped. The formatting corrections are committed. Replacement runs for the AppImage and metadata source commits are in progress; no compile, Clippy, or test pass is claimed yet.
+
+
+### 2026-11-29 — Finish AppImage and AppStream rustfmt corrections
+- **Changed:** Applied the final rustfmt change to the `AppImageChange` enum in `core/src/appimage.rs`. The AppStream parser formatting reported in run `46234475982` was also corrected in the prior commit.
+- **Reason:** The first two replacement CI runs still found one formatting difference in each changed Rust source file; this final AppImage adjustment resolves the remaining reported difference.
+- **Verification:** GitHub Actions run `46234519595` is running against the latest AppImage source commit. Earlier failures stopped at formatting only; Clippy and tests were skipped. Await the latest run before claiming validation.
