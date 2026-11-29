@@ -97,25 +97,33 @@ pub fn installed_items_with_metadata(
     scope: FlatpakScope,
     catalog: &MetadataCatalog,
 ) -> io::Result<Vec<SoftwareItem>> {
-    installed_refs(scope)?
+    Ok(installed_refs(scope)?
         .into_iter()
-        .filter(|reference| reference.kind == FlatpakRefKind::App)
-        .map(|reference| {
-            let mut item = SoftwareItem::new(
-                SoftwareId::new(SoftwareSource::Flatpak, reference.ref_id.clone()),
-                reference.name.clone().unwrap_or_else(|| reference.app_id.clone()),
-            );
-            item.summary = reference.description;
-            item.version = reference.version;
-            item.installed_state = InstalledState::Installed;
-            item.install_scope = match scope {
-                FlatpakScope::User => InstallScope::User,
-                FlatpakScope::System => InstallScope::System,
-            };
-            catalog.enrich_flatpak_item(&mut item);
-            Ok(item)
-        })
-        .collect()
+        .filter_map(|reference| installed_app_item(reference, scope, catalog))
+        .collect())
+}
+
+fn installed_app_item(
+    reference: FlatpakRef,
+    scope: FlatpakScope,
+    catalog: &MetadataCatalog,
+) -> Option<SoftwareItem> {
+    if reference.kind != FlatpakRefKind::App {
+        return None;
+    }
+    let mut item = SoftwareItem::new(
+        SoftwareId::new(SoftwareSource::Flatpak, reference.ref_id),
+        reference.name.unwrap_or(reference.app_id),
+    );
+    item.summary = reference.description;
+    item.version = reference.version;
+    item.installed_state = InstalledState::Installed;
+    item.install_scope = match scope {
+        FlatpakScope::User => InstallScope::User,
+        FlatpakScope::System => InstallScope::System,
+    };
+    catalog.enrich_flatpak_item(&mut item);
+    Some(item)
 }
 
 /// Search one installation's configured remotes without refreshing metadata.
@@ -338,6 +346,31 @@ mod tests {
         assert_eq!(parsed[0].title.as_deref(), Some("Flathub"));
         assert_eq!(parsed[0].scope, FlatpakScope::User);
         assert_eq!(parsed[1].title, None);
+    }
+
+    #[test]
+    fn installed_app_items_use_exact_full_flatpak_refs_for_metadata() {
+        let catalog = MetadataCatalog::from_xml(
+            r#"<components><component><id>org.example.Editor</id><name>Editor</name><bundles><bundle type="flatpak">app/org.example.Editor/x86_64/stable</bundle></bundles></component></components>"#,
+        ).unwrap();
+        let reference = FlatpakRef {
+            ref_id: "app/org.example.Editor/x86_64/stable".into(),
+            kind: FlatpakRefKind::App,
+            app_id: "org.example.Editor".into(),
+            name: Some("Editor".into()),
+            description: None,
+            version: Some("2.0".into()),
+            branch: Some("stable".into()),
+            arch: Some("x86_64".into()),
+            origin: Some("flathub".into()),
+            runtime: None,
+            scope: FlatpakScope::User,
+        };
+        let item = installed_app_item(reference, FlatpakScope::User, &catalog).unwrap();
+        assert_eq!(item.id.native_id, "app/org.example.Editor/x86_64/stable");
+        assert_eq!(item.installed_state, InstalledState::Installed);
+        assert_eq!(item.install_scope, InstallScope::User);
+        assert_eq!(item.metadata.unwrap().component_id, "org.example.Editor");
     }
 
     #[test]
