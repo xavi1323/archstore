@@ -5,6 +5,7 @@ use std::fmt;
 pub mod arch;
 pub mod aur;
 pub mod catalog;
+pub mod flatpak;
 pub mod srcinfo;
 
 /// A software source supported or planned by ArchStore.
