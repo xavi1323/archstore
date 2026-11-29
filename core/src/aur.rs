@@ -9,7 +9,7 @@ use std::error::Error;
 use reqwest::blocking::Client;
 use serde::Deserialize;
 
-use crate::{InstalledState, InstallScope, SoftwareId, SoftwareItem, SoftwareSource};
+use crate::{InstallScope, InstalledState, SoftwareId, SoftwareItem, SoftwareSource};
 
 const AUR_RPC_BASE: &str = "https://aur.archlinux.org/rpc/v5/";
 const MAX_INFO_PACKAGES: usize = 200;
@@ -245,8 +245,14 @@ mod tests {
         let json = r#"{"type":"multiinfo","results":[{"Name":"demo","Version":"1.0-1","Depends":["glibc"],"License":["MIT"]}]}"#;
         let response: AurRpcResponse = serde_json::from_str(json).unwrap();
         assert_eq!(response.response_type, "multiinfo");
-        assert_eq!(response.results[0].depends.as_deref(), Some(["glibc".to_owned()].as_slice()));
-        assert_eq!(response.results[0].licenses.as_deref(), Some(["MIT".to_owned()].as_slice()));
+        assert_eq!(
+            response.results[0].depends.as_deref(),
+            Some(["glibc".to_owned()].as_slice())
+        );
+        assert_eq!(
+            response.results[0].licenses.as_deref(),
+            Some(["MIT".to_owned()].as_slice())
+        );
     }
 
     #[test]
