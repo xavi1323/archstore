@@ -15,7 +15,7 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 
 - [ ] Prototype libalpm access and document the chosen binding.
 - [ ] Display installed packages and repository package metadata.
-- [ ] Implement repository search.
+- [x] Add initial read-only repository search through the pacman CLI (uses configured repositories; direct libalpm adapter remains open).
 - [ ] Build transaction previews for install, remove, and full upgrade.
 - [ ] Serialize transactions and handle the package database lock.
 - [ ] Add integration tests in a disposable Arch environment.
@@ -24,7 +24,7 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 
 ## Phase 2 — AUR support
 
-- [ ] Implement AUR RPC search and package details.
+- [x] Implement read-only AUR RPC v5 search.\n- [ ] Implement AUR package details lookup.
 - [ ] Detect available AUR helpers and report missing dependencies clearly.
 - [ ] Display PKGBUILD and related files before building.
 - [ ] Design an unprivileged build workflow.
@@ -51,7 +51,7 @@ This roadmap is a proposed sequence of work. Items are not complete until implem
 
 ## Phase 5 — Unified experience
 
-- [ ] Merge search results with clear source identity.
+- [x] Add a source-aware catalog merge that preserves same-named packages from different sources.
 - [ ] Add categories and useful metadata presentation.
 - [ ] Add installed-library and update views.
 - [ ] Handle duplicates and source conflicts transparently.
