@@ -8,6 +8,8 @@
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
 
+use crate::SoftwareItem;
+
 const MAX_APPSTREAM_BYTES: usize = 2 * 1024 * 1024;
 const MAX_TEXT_BYTES: usize = 32 * 1024;
 const MAX_CATEGORIES: usize = 64;
@@ -35,6 +37,18 @@ pub struct SoftwareMetadata {
     pub icon_name: Option<String>,
     pub icon_url: Option<String>,
     pub screenshots: Vec<MetadataScreenshot>,
+}
+
+impl SoftwareMetadata {
+    /// Attach verified-by-caller metadata to an existing source-specific item.
+    /// The caller is responsible for matching the AppStream component ID to
+    /// the correct package identity; names alone must not be used for matching.
+    pub fn attach_to(self, item: &mut SoftwareItem) {
+        if item.summary.is_none() {
+            item.summary = self.summary.clone();
+        }
+        item.metadata = Some(self);
+    }
 }
 
 /// Parse one AppStream component from untrusted XML.
