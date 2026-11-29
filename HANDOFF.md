@@ -157,3 +157,8 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Research:** Firecrawl retrieved the current Arch `SRCINFO(5)` specification and ArchWiki guidance. The format exists specifically to expose package metadata without parsing PKGBUILD shell code.
 - **Reason:** Enable meaningful AUR package review metadata without evaluating untrusted PKGBUILD files or introducing a build/privilege path.
 - **Verification:** GitHub accepted the sequential source and documentation commits. Files are being fetched back for persistence verification. CI has not yet been run for this parser; do not claim compilation or tests pass.
+
+### 2026-11-29 — Apply CI formatting feedback to SRCINFO parser
+- **Changed:** Reformatted `core/src/srcinfo.rs` and made metadata test comparisons explicitly compare string slices.
+- **Reason:** The first GitHub Actions run for the parser stopped at rustfmt before Clippy or tests. Apply formatting and reduce ambiguity in test types.
+- **Verification:** The failing run identified formatting differences only; Clippy and tests were skipped. The formatting fixes were committed and are awaiting a fresh CI result.
