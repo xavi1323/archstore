@@ -10,8 +10,8 @@ use std::io;
 use std::process::Command;
 
 use crate::{
-    metadata::MetadataCatalog, InstallScope, InstalledState, SoftwareId, SoftwareItem,
-    SoftwareSource,
+    InstallScope, InstalledState, SoftwareId, SoftwareItem, SoftwareSource,
+    metadata::MetadataCatalog,
 };
 
 /// One parsed result from `pacman -Ss`.
