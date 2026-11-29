@@ -339,3 +339,10 @@ Useful references already collected in `docs/RESEARCH.md` include:
 - **Details:** GitHub Actions run `46234821215` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace` for source commit `3286e1228cb71b60a3bba88cf32c48e5c112b34e`. The workspace reported 43 passed, 0 failed.
 - **Reason:** Replace the pending verification note with the actual CI result after the entity handling, bounded text accumulation, and whitespace regression test were incorporated.
 - **Verification:** The source commit passed all three CI checks. The latest handoff-only commit's own CI run is separate and remains to be checked. No real AppImage or KDE desktop integration test is implied by this CI result.
+
+
+### 2026-11-29 — Verify metadata milestone handoff commit
+- **Changed:** Updated the handoff's verification record after the complete AppImage/metadata change set and preceding handoff update passed CI.
+- **Details:** GitHub Actions run `46234891727` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and `cargo test --workspace` for commit `556dd0e198bb7866cd24e4d76a5ad099e06bf8dc`; 43 tests passed, 0 failed.
+- **Reason:** Confirm that the handoff documenting the new metadata model, parser hardening, and AppImage reconciliation also passed the repository checks.
+- **Verification:** All changed source, roadmap, research, security, and handoff files were fetched back from `main`. CI passed all three checks. This does not verify real AppImage extraction or KDE desktop integration.
