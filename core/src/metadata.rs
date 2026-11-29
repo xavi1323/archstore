@@ -107,6 +107,7 @@ const MAX_CATALOG_BYTES: usize = 32 * 1024 * 1024;
 const MAX_CATALOG_FILES: usize = 256;
 const MAX_CATALOG_COMPONENTS: usize = 20_000;
 const MAX_CATALOG_DISCOVERY_DEPTH: usize = 5;
+const MAX_CATALOG_DISCOVERY_ENTRIES: usize = 10_000;
 
 /// Read-only index of locally cached AppStream components.
 ///
@@ -243,8 +244,9 @@ impl MetadataCatalog {
         }
 
         let mut files = Vec::new();
+        let mut visited = 0_usize;
         for root in roots {
-            collect_catalog_files(&root, 0, &mut files);
+            collect_catalog_files(&root, 0, &mut files, &mut visited);
             if files.len() >= MAX_CATALOG_FILES {
                 break;
             }
@@ -316,22 +318,31 @@ impl MetadataCatalog {
     }
 }
 
-fn collect_catalog_files(directory: &Path, depth: usize, files: &mut Vec<PathBuf>) {
-    if depth > MAX_CATALOG_DISCOVERY_DEPTH || files.len() >= MAX_CATALOG_FILES {
+fn collect_catalog_files(
+    directory: &Path,
+    depth: usize,
+    files: &mut Vec<PathBuf>,
+    visited: &mut usize,
+) {
+    if depth > MAX_CATALOG_DISCOVERY_DEPTH
+        || files.len() >= MAX_CATALOG_FILES
+        || *visited >= MAX_CATALOG_DISCOVERY_ENTRIES
+    {
         return;
     }
     let Ok(entries) = fs::read_dir(directory) else {
         return;
     };
     for entry in entries.flatten() {
-        if files.len() >= MAX_CATALOG_FILES {
+        *visited += 1;
+        if files.len() >= MAX_CATALOG_FILES || *visited >= MAX_CATALOG_DISCOVERY_ENTRIES {
             break;
         }
         let Ok(file_type) = entry.file_type() else {
             continue;
         };
         if file_type.is_dir() {
-            collect_catalog_files(&entry.path(), depth + 1, files);
+            collect_catalog_files(&entry.path(), depth + 1, files, visited);
         } else if file_type.is_file() {
             let path = entry.path();
             let name = path.file_name().and_then(|name| name.to_str()).unwrap_or("");
@@ -775,6 +786,26 @@ mod tests {
         assert_eq!(catalog.arch_package("editor").unwrap().component_id, "org.example.Editor");
         assert_eq!(catalog.flatpak_ref("app/org.example.Paint/x86_64/stable").unwrap().component_id, "org.example.Paint");
         assert!(catalog.arch_package("Editor").is_none());
+    }
+
+    #[test]
+    fn catalog_enrichment_requires_the_correct_source_and_exact_identity() {
+        let catalog = MetadataCatalog::from_xml(
+            r#"<components><component><id>org.example.Editor</id><name>Editor</name><pkgname>editor</pkgname></component></components>"#,
+        ).unwrap();
+        let mut arch = SoftwareItem::new(
+            crate::SoftwareId::new(crate::SoftwareSource::Arch, "editor"),
+            "editor",
+        );
+        assert!(catalog.enrich_arch_item(&mut arch));
+        assert_eq!(arch.metadata.as_ref().unwrap().component_id, "org.example.Editor");
+
+        let mut aur = SoftwareItem::new(
+            crate::SoftwareId::new(crate::SoftwareSource::Aur, "editor"),
+            "editor",
+        );
+        assert!(!catalog.enrich_arch_item(&mut aur));
+        assert!(aur.metadata.is_none());
     }
 
     #[test]
